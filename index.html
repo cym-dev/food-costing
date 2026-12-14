@@ -3,302 +3,103 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Food Costing Calculator</title>
-    <!-- Bootstrap CSS -->
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <!-- Font Awesome for icons -->
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-      rel="stylesheet"
-    />
+    <title>Recipe calculator | Food Costing Pro</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-      <div class="container-fluid">
-        <a class="navbar-brand" href="index.html">
-          <i class="fas fa-utensils"></i> Food Costing Pro
-        </a>
-        <button
-          class="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#navbarNav"
-        >
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
-          <ul class="navbar-nav me-auto">
-            <li class="nav-item">
-              <a class="nav-link active" href="index.html">
-                <i class="fas fa-calculator"></i> Calculator
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="dashboard.html">
-                <i class="fas fa-chart-line"></i> Dashboard
-              </a>
-            </li>
-          </ul>
-          <span class="navbar-text">
-            <i class="fas fa-save"></i> Auto-save enabled
-          </span>
-        </div>
+  <body class="calculator">
+    <header>
+      <nav aria-label="Main">
+        <a class="brand" href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 15a5 5 0 1 1 2-9 5 5 0 0 1 8 0 5 5 0 1 1 2 9v6H6z M6 17h12 M10 14l-1-3m5 3 1-3"/></svg> Food Costing Pro</a>
+        <a href="index.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2z M8 7h8 M8 12h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2"/></svg> Calculator</a>
+        <a href="dashboard.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg> Dashboard</a>
+      </nav>
+    </header>
+    <main>
+      <div class="heading">
+        <h1>Recipe calculator</h1>
+        <a href="#library"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg> Saved recipes</a>
+        <button onclick="calculator.newRecipe()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg> New recipe</button>
       </div>
-    </nav>
-
-    <div class="container-fluid mt-3">
-      <div class="row">
-        <!-- Sidebar -->
-        <div class="col-md-3 col-lg-2 sidebar">
-          <div class="d-flex flex-column p-3">
-            <h4 class="mb-4"><i class="fas fa-utensils"></i> Food Costing</h4>
-
-            <!-- Saved Recipes -->
-            <div class="mb-4">
-              <h6 class="text-muted">Saved Recipes</h6>
-              <div id="savedRecipes" class="list-group">
-                <!-- Saved recipes will be loaded here -->
-              </div>
+      <div class="workspace">
+        <div>
+          <section>
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h14v18H6q-2 0-2-2V5q0-2 2-2M2 8h4m-4 8h4m4-8h6m-6 5h4"/></svg> Recipe details</h2>
+            <div class="fields">
+              <label>Recipe name
+                <input id="recipeName" placeholder="e.g. Chicken adobo" />
+              </label>
+              <label>Servings
+                <input id="servings" type="number" inputmode="numeric" value="1" min="1" />
+              </label>
+              <label>Price per serving (₱)
+                <input id="sellingPrice" type="number" inputmode="decimal" step="0.01" placeholder="0.00" />
+              </label>
+              <label>Total labor (₱)
+                <input id="laborCost" type="number" inputmode="decimal" step="0.01" placeholder="0.00" />
+              </label>
             </div>
-
-            <!-- Quick Actions -->
-            <div class="d-grid gap-2">
-              <button class="btn btn-primary" onclick="newRecipe()">
-                <i class="fas fa-plus"></i> New Recipe
-              </button>
-              <button class="btn btn-outline-secondary" onclick="exportData()">
-                <i class="fas fa-download"></i> Export Data
-              </button>
-              <button class="btn btn-outline-info" onclick="importData()">
-                <i class="fas fa-upload"></i> Import Data
-              </button>
-              <button class="btn btn-outline-danger" onclick="clearAllData()">
-                <i class="fas fa-trash"></i> Clear All
-              </button>
-            </div>
-          </div>
+          </section>
+          <section>
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10h20l-3 10H5zM6 10l4-7m8 7-4-7m-5 11v2m6-2v2"/></svg> Ingredients</h2>
+            <table aria-label="Ingredients">
+              <thead>
+                <tr><th>Ingredient</th><th>Quantity</th><th>Unit</th><th>Unit cost (₱)</th><th>Total</th><th></th></tr>
+              </thead>
+              <tbody id="ingredientsTable"></tbody>
+            </table>
+            <button class="add" onclick="calculator.addIngredient().focus()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg> Add ingredient</button>
+          </section>
         </div>
-
-        <!-- Main Content -->
-        <div class="col-md-9 col-lg-10 main-content">
-          <div class="container-fluid p-4">
-            <!-- Header -->
-            <div class="row mb-4">
-              <div class="col">
-                <h2>Food Costing Calculator</h2>
-                <p class="text-muted">
-                  Calculate ingredient costs and recipe profitability
-                </p>
-              </div>
+        <aside>
+          <section id="summary" aria-label="Cost summary">
+            <h2>Cost summary</h2>
+            <div class="amount">Total recipe cost<strong id="totalCost">₱0.00</strong></div>
+            <dl>
+              <div><dt>Cost per serving</dt><dd id="costPerServing">₱0.00</dd></div>
+              <div><dt>Profit margin</dt><dd id="profitMargin">0%</dd></div>
+              <div><dt>Food cost</dt><dd id="foodCostPercentage">0%</dd></div>
+            </dl>
+            <div class="actions">
+              <a href="#summary">Total cost <strong id="mobileCost">₱0.00</strong></a>
+              <button class="save" onclick="calculator.saveRecipe()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h11l5 5v13H3V3zM8 3v6h7V3M8 21v-7h8v7"/></svg> Save recipe</button>
             </div>
-
-            <!-- Recipe Info -->
-            <div class="row mb-4">
-              <div class="col-md-6">
-                <div class="card">
-                  <div class="card-header">
-                    <h5>
-                      <i class="fas fa-info-circle"></i> Recipe Information
-                    </h5>
-                  </div>
-                  <div class="card-body">
-                    <div class="row">
-                      <div class="col-md-6 mb-3">
-                        <label for="recipeName" class="form-label"
-                          >Recipe Name</label
-                        >
-                        <input
-                          type="text"
-                          class="form-control"
-                          id="recipeName"
-                          placeholder="Enter recipe name"
-                        />
-                      </div>
-                      <div class="col-md-6 mb-3">
-                        <label for="servings" class="form-label"
-                          >Number of Servings</label
-                        >
-                        <input
-                          type="number"
-                          class="form-control"
-                          id="servings"
-                          value="1"
-                          min="1"
-                          onchange="calculator.calculateCosts()"
-                        />
-                      </div>
-                    </div>
-                    <div class="row">
-                      <div class="col-md-6 mb-3">
-                        <label for="sellingPrice" class="form-label"
-                          >Selling Price (₱)</label
-                        >
-                        <input
-                          type="number"
-                          class="form-control"
-                          id="sellingPrice"
-                          step="0.01"
-                          placeholder="0.00"
-                          onchange="calculator.calculateProfitability()"
-                        />
-                      </div>
-                      <div class="col-md-6 mb-3">
-                        <label for="laborCost" class="form-label"
-                          >Labor Cost (₱)</label
-                        >
-                        <input
-                          type="number"
-                          class="form-control"
-                          id="laborCost"
-                          step="0.01"
-                          value="0"
-                          onchange="calculator.calculateCosts()"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Cost Summary -->
-              <div class="col-md-6">
-                <div class="card">
-                  <div class="card-header">
-                    <h5><i class="fas fa-calculator"></i> Cost Summary</h5>
-                  </div>
-                  <div class="card-body">
-                    <div class="row text-center">
-                      <div class="col-6">
-                        <div class="bg-light p-3 rounded">
-                          <h6 class="text-muted mb-1">Total Cost</h6>
-                          <h4 class="text-primary" id="totalCost">₱0.00</h4>
-                        </div>
-                      </div>
-                      <div class="col-6">
-                        <div class="bg-light p-3 rounded">
-                          <h6 class="text-muted mb-1">Cost per Serving</h6>
-                          <h4 class="text-info" id="costPerServing">₱0.00</h4>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="row text-center mt-3">
-                      <div class="col-6">
-                        <div class="bg-light p-3 rounded">
-                          <h6 class="text-muted mb-1">Profit Margin</h6>
-                          <h4 class="text-success" id="profitMargin">0%</h4>
-                        </div>
-                      </div>
-                      <div class="col-6">
-                        <div class="bg-light p-3 rounded">
-                          <h6 class="text-muted mb-1">Food Cost %</h6>
-                          <h4 class="text-warning" id="foodCostPercentage">
-                            0%
-                          </h4>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Ingredients Section -->
-            <div class="row">
-              <div class="col-12">
-                <div class="card">
-                  <div
-                    class="card-header d-flex justify-content-between align-items-center"
-                  >
-                    <h5><i class="fas fa-list"></i> Ingredients</h5>
-                    <button
-                      class="btn btn-success btn-sm"
-                      onclick="addIngredient()"
-                    >
-                      <i class="fas fa-plus"></i> Add Ingredient
-                    </button>
-                  </div>
-                  <div class="card-body">
-                    <div class="table-responsive">
-                      <table class="table table-hover">
-                        <thead class="table-light">
-                          <tr>
-                            <th>Ingredient</th>
-                            <th>Quantity</th>
-                            <th>Unit</th>
-                            <th>Unit Cost (₱)</th>
-                            <th>Total Cost (₱)</th>
-                            <th width="10%">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody id="ingredientsTable">
-                          <!-- Ingredients will be added here dynamically -->
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="row mt-4">
-              <div class="col-12">
-                <div class="d-flex justify-content-between">
-                  <div>
-                    <button class="btn btn-primary" onclick="saveRecipe()">
-                      <i class="fas fa-save"></i> Save Recipe
-                    </button>
-                    <button
-                      class="btn btn-outline-secondary"
-                      onclick="loadRecipe()"
-                    >
-                      <i class="fas fa-folder-open"></i> Load Recipe
-                    </button>
-                  </div>
-                  <div>
-                    <button class="btn btn-info" onclick="printRecipe()">
-                      <i class="fas fa-print"></i> Print
-                    </button>
-                    <button class="btn btn-success" onclick="exportToPDF()">
-                      <i class="fas fa-file-pdf"></i> Export PDF
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+            <button class="print" onclick="window.print()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H2V8h20v9h-4M6 13h12v8H6z"/></svg> Print / Save as PDF</button>
+          </section>
+          <section id="library">
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg> Saved recipes</h2>
+            <div id="savedRecipes"></div>
+            <details>
+              <summary>Manage recipes</summary>
+              <button onclick="calculator.importData()">Import</button>
+              <button onclick="calculator.exportData()">Export</button>
+              <button class="delete" onclick="calculator.clearAllData()">Clear all</button>
+            </details>
+          </section>
+        </aside>
       </div>
-    </div>
-
-    <!-- Load Recipe Modal -->
-    <div class="modal fade" id="loadRecipeModal" tabindex="-1">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Load Recipe</h5>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <div id="recipesList">
-              <!-- Recipes list will be loaded here -->
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    </main>
+    <datalist id="ingredientsList">
+                    <option value="Flour">
+                    <option value="Sugar">
+                    <option value="Butter">
+                    <option value="Eggs">
+                    <option value="Milk">
+                    <option value="Salt">
+                    <option value="Baking Powder">
+                    <option value="Vanilla Extract">
+                    <option value="Chocolate Chips">
+                    <option value="Olive Oil">
+                    <option value="Onions">
+                    <option value="Garlic">
+                    <option value="Tomatoes">
+                    <option value="Chicken Breast">
+                    <option value="Ground Beef">
+                    <option value="Rice">
+                    <option value="Pasta">
+                    <option value="Cheese">
+                    <option value="Lettuce">
+                    <option value="Carrots">
+                </datalist>
     <script src="script.js"></script>
   </body>
 </html>

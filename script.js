@@ -15,19 +15,7 @@ class FoodCostingCalculator {
   }
 
   bindEvents() {
-    // Auto-save on input changes (debounced to prevent loops)
-    let autoSaveTimeout;
-    document.addEventListener("input", e => {
-      if (
-        e.target.matches("#recipeName, #servings, #sellingPrice, #laborCost")
-      ) {
-        // Clear previous timeout to debounce
-        clearTimeout(autoSaveTimeout);
-        autoSaveTimeout = setTimeout(() => {
-          this.autoSave();
-        }, 1000); // Wait 1 second before auto-saving
-      }
-    });
+    document.querySelector(".workspace").addEventListener("input", () => this.calculateCosts());
 
     // Keyboard shortcuts
     document.addEventListener("keydown", e => {
@@ -45,43 +33,16 @@ class FoodCostingCalculator {
   // Ingredient Management
   addIngredient() {
     const table = document.getElementById("ingredientsTable");
-    const rowIndex = table.rows.length;
     const row = table.insertRow();
-    row.className = "ingredient-row adding";
-
     row.innerHTML = `
             <td>
-                <input type="text" class="form-control ingredient-name" placeholder="Ingredient name" 
-                       onchange="calculator.calculateCosts()" list="ingredientsList">
-                <datalist id="ingredientsList">
-                    <option value="Flour">
-                    <option value="Sugar">
-                    <option value="Butter">
-                    <option value="Eggs">
-                    <option value="Milk">
-                    <option value="Salt">
-                    <option value="Baking Powder">
-                    <option value="Vanilla Extract">
-                    <option value="Chocolate Chips">
-                    <option value="Olive Oil">
-                    <option value="Onions">
-                    <option value="Garlic">
-                    <option value="Tomatoes">
-                    <option value="Chicken Breast">
-                    <option value="Ground Beef">
-                    <option value="Rice">
-                    <option value="Pasta">
-                    <option value="Cheese">
-                    <option value="Lettuce">
-                    <option value="Carrots">
-                </datalist>
+                <input aria-label="Ingredient name" class="ingredient-name" placeholder="Ingredient name" list="ingredientsList">
             </td>
-            <td>
-                <input type="number" class="form-control ingredient-quantity" step="0.01" min="0" 
-                       placeholder="0" onchange="calculator.calculateCosts()">
+            <td data-label="Quantity">
+                <input aria-label="Quantity" type="number" inputmode="decimal" class="ingredient-quantity" step="0.01" min="0" placeholder="0">
             </td>
-            <td>
-                <select class="form-select ingredient-unit" onchange="calculator.calculateCosts()">
+            <td data-label="Unit">
+                <select aria-label="Unit" class="ingredient-unit">
                     <option value="kg">kg</option>
                     <option value="g">g</option>
                     <option value="lb">lb</option>
@@ -95,33 +56,22 @@ class FoodCostingCalculator {
                     <option value="dozen">dozen</option>
                 </select>
             </td>
-            <td>
-                <input type="number" class="form-control ingredient-cost" step="0.01" min="0" 
-                       placeholder="0.00" onchange="calculator.calculateCosts()">
+            <td data-label="Unit cost (₱)">
+                <input aria-label="Unit cost in pesos" type="number" inputmode="decimal" class="ingredient-cost" step="0.01" min="0" placeholder="0.00">
             </td>
+            <td class="ingredient-total">₱0.00</td>
             <td>
-                <span class="badge bg-primary ingredient-total">₱0.00</span>
-            </td>
-            <td>
-                <button class="btn btn-danger btn-sm" onclick="calculator.removeIngredient(this)">
-                    <i class="fas fa-trash"></i>
+                <button class="delete" aria-label="Remove ingredient" onclick="calculator.removeIngredient(this)">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
                 </button>
             </td>
         `;
-
-    setTimeout(() => {
-      row.classList.remove("adding");
-    }, 100);
+    return row.querySelector("input");
   }
 
   removeIngredient(button) {
-    const row = button.closest("tr");
-    row.classList.add("removing");
-
-    setTimeout(() => {
-      row.remove();
-      this.calculateCosts();
-    }, 300);
+    button.closest("tr").remove();
+    this.calculateCosts();
   }
 
   // Cost Calculations
@@ -145,8 +95,6 @@ class FoodCostingCalculator {
       const totalElement = row.querySelector(".ingredient-total");
       if (totalElement) {
         totalElement.textContent = `₱${total.toFixed(2)}`;
-        totalElement.classList.add("cost-updated");
-        setTimeout(() => totalElement.classList.remove("cost-updated"), 500);
       }
 
       totalIngredientCost += total;
@@ -155,13 +103,14 @@ class FoodCostingCalculator {
     const laborCost = parseFloat(
       document.getElementById("laborCost").value || 0
     );
-    const servings = parseInt(document.getElementById("servings").value || 1);
+    const servings = Math.max(1, parseInt(document.getElementById("servings").value) || 1);
 
     const totalCost = totalIngredientCost + laborCost;
     const costPerServing = totalCost / servings;
 
     // Update display
     this.updateCostDisplay("totalCost", totalCost);
+    this.updateCostDisplay("mobileCost", totalCost);
     this.updateCostDisplay("costPerServing", costPerServing);
 
     this.calculateProfitability();
@@ -222,8 +171,6 @@ class FoodCostingCalculator {
   updateCostDisplay(elementId, value) {
     const element = document.getElementById(elementId);
     element.textContent = `₱${value.toFixed(2)}`;
-    element.classList.add("cost-updated");
-    setTimeout(() => element.classList.remove("cost-updated"), 500);
   }
 
   // Recipe Management
@@ -247,6 +194,7 @@ class FoodCostingCalculator {
     const recipeName = document.getElementById("recipeName").value.trim();
 
     if (!recipeName) {
+      document.getElementById("recipeName").focus();
       this.showMessage("Please enter a recipe name", "danger");
       return;
     }
@@ -262,36 +210,6 @@ class FoodCostingCalculator {
     this.showMessage(`Recipe "${recipeName}" saved successfully!`, "success");
   }
 
-  loadRecipe() {
-    const recipes = this.getSavedRecipes();
-    const recipeNames = Object.keys(recipes);
-
-    if (recipeNames.length === 0) {
-      this.showMessage("No saved recipes found", "info");
-      return;
-    }
-
-    let recipesList = '<div class="list-group">';
-    recipeNames.forEach(name => {
-      const recipe = recipes[name];
-      const lastModified = new Date(recipe.lastModified).toLocaleDateString();
-      recipesList += `
-                <button class="list-group-item list-group-item-action" onclick="calculator.selectRecipe('${name}')">
-                    <div class="d-flex w-100 justify-content-between">
-                        <h6 class="mb-1">${name}</h6>
-                        <small class="text-muted">${lastModified}</small>
-                    </div>
-                    <p class="mb-1">Servings: ${recipe.servings} | Cost: ₱${recipe.totalCost}</p>
-                    <small class="text-muted">${recipe.ingredients.length} ingredients</small>
-                </button>
-            `;
-    });
-    recipesList += "</div>";
-
-    document.getElementById("recipesList").innerHTML = recipesList;
-    new bootstrap.Modal(document.getElementById("loadRecipeModal")).show();
-  }
-
   selectRecipe(recipeName) {
     const recipes = this.getSavedRecipes();
     const recipe = recipes[recipeName];
@@ -300,17 +218,7 @@ class FoodCostingCalculator {
       this.loadRecipeData(recipe);
       this.currentRecipe = recipeName;
 
-      // Hide the modal safely
-      const modalElement = document.getElementById("loadRecipeModal");
-      const modalInstance = bootstrap.Modal.getInstance(modalElement);
-      if (modalInstance) {
-        modalInstance.hide();
-      } else {
-        // Fallback: create new instance and hide
-        const modal = new bootstrap.Modal(modalElement);
-        modal.hide();
-      }
-
+      window.scrollTo(0, 0);
       this.showMessage(
         `Recipe "${recipeName}" loaded successfully!`,
         "success"
@@ -324,6 +232,7 @@ class FoodCostingCalculator {
     ) {
       const recipes = this.getSavedRecipes();
       delete recipes[recipeName];
+      if (this.currentRecipe === recipeName) this.currentRecipe = null;
       localStorage.setItem("foodCostingRecipes", JSON.stringify(recipes));
       this.loadSavedRecipes();
       this.showMessage(`Recipe "${recipeName}" deleted`, "info");
@@ -351,7 +260,7 @@ class FoodCostingCalculator {
 
     return {
       name: document.getElementById("recipeName").value,
-      servings: parseInt(document.getElementById("servings").value || 1),
+      servings: Math.max(1, parseInt(document.getElementById("servings").value) || 1),
       sellingPrice: parseFloat(
         document.getElementById("sellingPrice").value || 0
       ),
@@ -374,6 +283,7 @@ class FoodCostingCalculator {
     document.getElementById("ingredientsTable").innerHTML = "";
 
     // Load ingredients
+    if (!recipe.ingredients.length) this.addIngredient();
     recipe.ingredients.forEach(ingredient => {
       this.addIngredient();
       const rows = document.querySelectorAll("#ingredientsTable tr");
@@ -407,25 +317,23 @@ class FoodCostingCalculator {
     const recipes = this.getSavedRecipes();
     const container = document.getElementById("savedRecipes");
 
-    if (Object.keys(recipes).length === 0) {
-      container.innerHTML = '<p class="text-muted small">No saved recipes</p>';
-      return;
+    container.replaceChildren();
+    if (!Object.keys(recipes).length) {
+      container.textContent = "Save a recipe to see it here.";
     }
-
-    let html = "";
-    Object.keys(recipes).forEach(name => {
-      const recipe = recipes[name];
-      html += `
-                <div class="list-group-item d-flex justify-content-between align-items-center">
-                    <span onclick="calculator.selectRecipe('${name}')" style="cursor: pointer;">${name}</span>
-                    <button class="btn btn-outline-danger btn-sm" onclick="calculator.deleteRecipe('${name}')">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-            `;
-    });
-
-    container.innerHTML = html;
+    for (const name of Object.keys(recipes)) {
+      const item = document.createElement("div");
+      const open = document.createElement("button");
+      open.textContent = name;
+      open.onclick = () => this.selectRecipe(name);
+      const remove = document.createElement("button");
+      remove.textContent = "×";
+      remove.className = "delete";
+      remove.setAttribute("aria-label", `Delete ${name}`);
+      remove.onclick = () => this.deleteRecipe(name);
+      item.append(open, remove);
+      container.append(item);
+    }
   }
 
   autoSave() {
@@ -509,6 +417,7 @@ class FoodCostingCalculator {
               "Click Cancel to REPLACE all existing recipes"
           );
 
+          if (!shouldMerge && !confirm("Replace all saved recipes with the imported file?")) return;
           let existingRecipes = {};
           if (shouldMerge) {
             existingRecipes = this.getSavedRecipes();
@@ -558,82 +467,24 @@ class FoodCostingCalculator {
     }
   }
 
-  printRecipe() {
-    window.print();
-  }
-
-  exportToPDF() {
-    // This would require a PDF library like jsPDF
-    this.showMessage("PDF export feature coming soon!", "info");
-  }
-
   showMessage(message, type = "info") {
-    const alertDiv = document.createElement("div");
-    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
-    alertDiv.style.top = "20px";
-    alertDiv.style.right = "20px";
-    alertDiv.style.zIndex = "9999";
-    alertDiv.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
-
-    document.body.appendChild(alertDiv);
-
-    setTimeout(() => {
-      if (alertDiv.parentNode) {
-        alertDiv.parentNode.removeChild(alertDiv);
-      }
-    }, 5000);
+    document.querySelector(".notice")?.remove();
+    const notice = document.createElement("div");
+    notice.className = `notice ${type}`;
+    notice.setAttribute("role", "status");
+    notice.textContent = message;
+    document.body.append(notice);
+    setTimeout(() => notice.remove(), 3000);
   }
 }
 
-// Initialize the calculator
 const calculator = new FoodCostingCalculator();
-
-// Global functions for HTML onclick events
-function addIngredient() {
-  calculator.addIngredient();
-}
-
-function newRecipe() {
-  calculator.newRecipe();
-}
-
-function saveRecipe() {
-  calculator.saveRecipe();
-}
-
-function loadRecipe() {
-  calculator.loadRecipe();
-}
-
-function exportData() {
-  calculator.exportData();
-}
-
-function importData() {
-  calculator.importData();
-}
-
-function clearAllData() {
-  calculator.clearAllData();
-}
-
-function printRecipe() {
-  calculator.printRecipe();
-}
-
-function exportToPDF() {
-  calculator.exportToPDF();
-}
-
-// Load auto-saved state on page load
-window.addEventListener("load", () => {
+const requestedRecipe = new URLSearchParams(location.search).get("recipe");
+if (requestedRecipe && Object.hasOwn(calculator.getSavedRecipes(), requestedRecipe)) {
+  calculator.selectRecipe(requestedRecipe);
+  history.replaceState(null, "", location.pathname);
+} else {
   calculator.loadAutoSave();
-});
+}
 
-// Auto-save before page unload
-window.addEventListener("beforeunload", () => {
-  calculator.autoSave();
-});
+window.addEventListener("pagehide", () => calculator.autoSave());

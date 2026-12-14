@@ -41,11 +41,6 @@ class DashboardAnalytics {
   }
 
   bindEvents() {
-    // Time range filter for charts
-    document.querySelectorAll('input[name="timeRange"]').forEach(radio => {
-      radio.addEventListener("change", () => this.updateChartTimeRange());
-    });
-
     // Pricing simulator events with debouncing
     let marginTimeout;
     const targetMarginEl = document.getElementById("targetMargin");
@@ -149,48 +144,11 @@ class DashboardAnalytics {
     const monthlyRevenue = dailySales * avgSellingPrice * 30;
 
     // Update display
-    this.animateCounter("totalRecipes", totalRecipes);
-    this.animateCounter("avgProfitMargin", avgProfitMargin.toFixed(1), "%");
-    this.animateCounter("avgFoodCost", avgFoodCost.toFixed(1), "%");
-    this.animateCounter(
-      "revenueProjection",
-      monthlyRevenue.toLocaleString("en-PH", {
-        style: "currency",
-        currency: "PHP",
-      })
-    );
-
-    // Growth indicators (simulated)
-    document.getElementById("recipeGrowth").textContent = "+12.5%";
-    document.getElementById("profitGrowth").textContent = "+5.2%";
-    document.getElementById("foodCostChange").textContent = "-3.1%";
-  }
-
-  animateCounter(elementId, targetValue, suffix = "") {
-    const element = document.getElementById(elementId);
-    const startValue = 0;
-    const duration = 1000;
-    const increment = targetValue / (duration / 16);
-
-    let currentValue = startValue;
-    const timer = setInterval(() => {
-      currentValue += increment;
-      if (currentValue >= targetValue) {
-        currentValue = targetValue;
-        clearInterval(timer);
-      }
-
-      if (suffix === "%") {
-        element.textContent = currentValue.toFixed(1) + suffix;
-      } else if (elementId === "revenueProjection") {
-        element.textContent = currentValue.toLocaleString("en-PH", {
-          style: "currency",
-          currency: "PHP",
-        });
-      } else {
-        element.textContent = Math.floor(currentValue) + suffix;
-      }
-    }, 16);
+    document.getElementById("totalRecipes").textContent = totalRecipes;
+    document.getElementById("avgProfitMargin").textContent = avgProfitMargin.toFixed(1) + "%";
+    document.getElementById("avgFoodCost").textContent = avgFoodCost.toFixed(1) + "%";
+    document.getElementById("revenueProjection").textContent =
+      monthlyRevenue.toLocaleString("en-PH", { style: "currency", currency: "PHP" });
   }
 
   initializeCharts() {
@@ -634,7 +592,7 @@ class DashboardAnalytics {
 
       if (type === "top") {
         row.innerHTML = `
-                    <td>${recipe.name}</td>
+                    <td></td>
                     <td><span class="badge ${this.getProfitBadgeClass(
                       recipe.profitMargin
                     )}">${recipe.profitMargin.toFixed(1)}%</span></td>
@@ -647,7 +605,7 @@ class DashboardAnalytics {
                 `;
       } else {
         row.innerHTML = `
-                    <td>${recipe.name}</td>
+                    <td></td>
                     <td><span class="badge bg-warning">${
                       recipe.issue
                     }</span></td>
@@ -658,12 +616,13 @@ class DashboardAnalytics {
                         ? "bg-warning"
                         : "bg-info"
                     }">${recipe.impact}</span></td>
-                    <td><button class="btn btn-sm btn-primary" onclick="dashboard.fixRecipe('${
-                      recipe.name
-                    }')">${recipe.action}</button></td>
+                    <td><button class="btn btn-sm btn-primary">${recipe.action}</button></td>
                 `;
       }
 
+      row.cells[0].textContent = recipe.name;
+      const action = row.querySelector("button");
+      if (action) action.onclick = () => this.fixRecipe(recipe.name);
       tbody.appendChild(row);
     });
   }
@@ -1033,13 +992,6 @@ class DashboardAnalytics {
     }
   }
 
-  updateChartTimeRange() {
-    const selectedRange = document.querySelector(
-      'input[name="timeRange"]:checked'
-    ).id;
-    // In a real application, this would update the chart data based on the selected time range
-    console.log("Updating chart for time range:", selectedRange);
-  }
 }
 
 // Global functions for buttons
@@ -1099,10 +1051,9 @@ window.addEventListener("load", () => {
   }
 
   // Only initialize if we're on the dashboard page and elements exist
-  const categoryChart = document.getElementById("categoryChart");
   const profitChart = document.getElementById("profitabilityChart");
 
-  if (categoryChart && profitChart) {
+  if (profitChart) {
     // Add a small delay to ensure DOM is fully ready
     setTimeout(() => {
       if (!window.dashboard && !window.dashboardInstance) {

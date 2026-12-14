@@ -1,318 +1,218 @@
-/* Custom Styles for Food Costing Calculator */
-
-body {
-  background-color: #f8f9fa;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  padding-top: 60px; /* Account for fixed navbar */
-}
-
-/* Navigation Styles */
-.navbar {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1030;
-}
-
-.navbar-brand {
-  font-weight: 600;
-  font-size: 1.5rem;
-}
-
-.navbar-nav .nav-link {
-  font-weight: 500;
-  transition: all 0.3s ease;
-}
-
-.navbar-nav .nav-link:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  border-radius: 5px;
-}
-
-.navbar-text {
-  font-size: 0.9rem;
-}
-
 :root {
-  --primary-color: #007bff;
-  --secondary-color: #6c757d;
-  --success-color: #28a745;
-  --danger-color: #dc3545;
-  --warning-color: #ffc107;
-  --info-color: #17a2b8;
-  --light-color: #f8f9fa;
-  --dark-color: #343a40;
+  --ink: #192e28;
+  --muted: #586c64;
+  --green: #12634d;
+  --forest: #104736;
+  --line: #dce4de;
+  --gold: #ffdb7b;
 }
-
+* { box-sizing: border-box; }
 body {
-  background-color: #f8f9fa;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  margin: 0;
+  background: #f5f7f3;
+  color: var(--ink);
+  font: 15px/1.45 "Avenir Next", system-ui, sans-serif;
 }
-
-/* Sidebar Styles */
-.sidebar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  min-height: 100vh;
-  color: white;
-  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-
-.sidebar h4 {
-  color: white;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  padding-bottom: 15px;
-}
-
-.sidebar .text-muted {
-  color: rgba(255, 255, 255, 0.7) !important;
-}
-
-.sidebar .list-group-item {
-  background-color: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.sidebar .list-group-item:hover {
-  background-color: rgba(255, 255, 255, 0.2);
-  transform: translateX(5px);
-}
-
-.sidebar .btn-primary {
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(10px);
-}
-
-.sidebar .btn-primary:hover {
-  background: rgba(255, 255, 255, 0.3);
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.sidebar .btn-outline-secondary,
-.sidebar .btn-outline-danger {
-  color: white;
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-.sidebar .btn-outline-secondary:hover,
-.sidebar .btn-outline-danger:hover {
-  background-color: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.4);
-  color: white;
-}
-
-/* Main Content */
-.main-content {
+header { background: white; border-bottom: 1px solid var(--line); }
+nav, main, main.container-fluid {
+  width: min(1160px, 93%);
+  margin: auto;
   padding: 0;
 }
-
-/* Card Styles */
-.card {
-  border: none;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
-}
-
-.card-header {
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-  border-bottom: 1px solid #dee2e6;
-  border-radius: 12px 12px 0 0 !important;
+nav, .heading { display: flex; align-items: center; gap: 14px; }
+nav { min-height: 76px; gap: 6px; }
+nav a, .calculator button, .heading a {
+  font: inherit;
+  font-size: 14px;
   font-weight: 600;
-}
-
-/* Form Styles */
-.form-control {
-  border-radius: 8px;
-  border: 1px solid #dee2e6;
-  transition: all 0.3s ease;
-}
-
-.form-control:focus {
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-}
-
-/* Button Styles */
-.btn {
-  border-radius: 8px;
-  font-weight: 500;
-  transition: all 0.3s ease;
-}
-
-.btn:hover {
-  transform: translateY(-1px);
-}
-
-/* Table Styles */
-.table {
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.table th {
-  background-color: #f8f9fa;
-  font-weight: 600;
-  color: #495057;
-  border-bottom: 2px solid #dee2e6;
-}
-
-.table td {
-  vertical-align: middle;
-  padding: 12px;
-}
-
-.table tbody tr:hover {
-  background-color: rgba(0, 123, 255, 0.05);
-}
-
-/* Cost Summary Cards */
-.bg-light {
-  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%) !important;
-  border: 1px solid #e9ecef;
-  transition: all 0.3s ease;
-}
-
-.bg-light:hover {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-}
-
-/* Animation for number changes */
-@keyframes pulse {
-  0% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.cost-updated {
-  animation: pulse 0.5s ease-in-out;
-}
-
-/* Ingredient row animation */
-.ingredient-row {
-  transition: all 0.3s ease;
-}
-
-.ingredient-row.removing {
-  opacity: 0;
-  transform: translateX(-100%);
-}
-
-.ingredient-row.adding {
-  animation: slideIn 0.5s ease-out;
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Modal Styles */
-.modal-content {
-  border-radius: 12px;
-  border: none;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-}
-
-.modal-header {
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-  border-bottom: 1px solid #dee2e6;
-  border-radius: 12px 12px 0 0;
-}
-
-/* Responsive Design */
-@media (max-width: 768px) {
-  .sidebar {
-    position: static;
-    min-height: auto;
-  }
-
-  .main-content {
-    padding: 10px;
-  }
-
-  .card-body {
-    padding: 15px;
-  }
-
-  .table-responsive {
-    font-size: 14px;
-  }
-}
-
-/* Success/Error Messages */
-.alert {
-  border-radius: 8px;
-  border: none;
-  font-weight: 500;
-}
-
-.alert-success {
-  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
-  color: #155724;
-}
-
-.alert-danger {
-  background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
-  color: #721c24;
-}
-
-/* Loading Spinner */
-.spinner-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
+  text-decoration: none;
+  color: var(--muted);
+  display: inline-flex;
   align-items: center;
-  z-index: 9999;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
 }
-
-.spinner-border {
-  width: 3rem;
-  height: 3rem;
+nav .brand {
+  font-size: 20px;
+  letter-spacing: -.7px;
+  color: var(--forest);
+  font-weight: 700;
+  padding: 0;
+  margin-right: auto;
 }
-
-/* Print Styles */
+.brand svg { width: 40px; height: 40px; padding: 6px; color: white; background: var(--green); border-radius: 13px; }
+nav [aria-current], nav a:not(.brand):hover, .calculator button:hover, .heading a:hover {
+  background: #e6f3ea;
+  color: var(--green);
+}
+.heading { margin: 34px 0 24px; }
+h1 { font-size: clamp(26px,3vw,36px); letter-spacing: -.035em; font-weight: 700; line-height: 1.2; margin: 0 auto 0 0; }
+.heading button { background: white; border: 1px solid #cddad2; color: var(--green); }
+.workspace { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(314px, 1fr); gap: 24px; }
+.calculator section, .card {
+  padding: 26px;
+  border-radius: 18px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 6px #16352904;
+}
+.calculator section { margin-bottom: 22px; }
+.calculator h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  letter-spacing: -.5px;
+  margin: 0 0 20px;
+}
+h2 svg { color: var(--green); width: 23px; height: 23px; }
+.fields { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+.calculator label, th, td::before { font-weight: 600; font-size: 14px; }
+.calculator input, .calculator select {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 47px;
+  background: white;
+  border: 1px solid #cad6cf;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 450;
+  color: var(--ink);
+  padding: 0 11px;
+}
+.calculator label input { margin-top: 7px; }
+.calculator input::placeholder { color: #73827c; }
+.calculator input::-webkit-inner-spin-button { appearance: none; }
+:focus-visible { outline: 3px solid #3686ca; outline-offset: 2px; }
+.calculator table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.calculator th, .calculator td { padding: 0 9px 10px 0; text-align: left; }
+.calculator th { font-size: 13px; color: var(--muted); }
+.calculator th:first-child { width: 31%; }
+.calculator th:nth-child(4) { width: 19%; }
+.calculator th:last-child { width: 44px; }
+.calculator td:last-child { padding-right: 0; }
+.ingredient-total { font-weight: 700; overflow-wrap: anywhere; }
+button.delete { width: 44px; color: #995045; padding: 0; }
+button.delete:hover { background: #ffefec; color: #922917; }
+button.add { width: 100%; border: 1px dashed #80af99; background: #f3faf5; color: var(--green); margin-top: 6px; }
+#summary {
+  background: var(--forest) url(bowl.svg) no-repeat right 16px top 18px / 31%;
+  color: white;
+  border: none;
+  font-variant-numeric: tabular-nums;
+  padding-bottom: 12px;
+}
+#summary h2 { margin-bottom: 26px; }
+.amount, #summary dt { color: #cee2d9; font-size: 14px; }
+.amount strong { display: block; font-size: 38px; letter-spacing: -1.4px; color: white; overflow-wrap: anywhere; }
+dl { border-top: 1px dashed #80a799; margin: 17px 0 24px; }
+dl div, #savedRecipes div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+dl div { margin-top: 16px; }
+dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.text-success { color: #97ecc0; }
+.text-warning { color: var(--gold); }
+.text-danger { color: #ffb7a8; }
+.actions a { display: none; }
+button.save { background: var(--gold); color: #21352c; width: 100%; min-height: 49px; font-size: 16px; }
+button.save:hover { background: #ffe7a9; }
+button.print { color: white; width: 100%; margin-top: 6px; }
+#library h2 { margin-bottom: 12px; }
+#savedRecipes { color: var(--muted); font-size: 14px; }
+#savedRecipes button:first-child { color: var(--green); text-align: left; justify-content: start; flex: 1; overflow-wrap: anywhere; padding: 5px; }
+#savedRecipes .delete { font-size: 22px; }
+details { margin-top: 16px; border-top: 1px solid var(--line); }
+summary { color: var(--green); font-weight: 600; cursor: pointer; padding: 14px 0 6px; }
+details button, details button.delete { width: auto; padding: 0 9px; }
+.notice {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  padding: 13px 20px;
+  border-radius: 12px;
+  background: var(--forest);
+  color: white;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.notice.danger { background: #972e21; }
+@media screen and (max-width: 1100px) {
+  .calculator table, .calculator tbody { display: block; }
+  .calculator thead { display: none; }
+  .calculator tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.25fr;
+    gap: 10px;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  .calculator td { min-width: 0; padding: 0; }
+  .calculator td:first-child { grid-column: 1 / -1; grid-row: 1; margin-right: 46px; }
+  .calculator td:last-child { grid-column: 3; grid-row: 1; justify-self: end; }
+  td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 6px; font-size: 13px; }
+  .ingredient-total { grid-column: 1 / -1; text-align: right !important; margin-bottom: 12px; }
+  .ingredient-total::before { content: "Total  "; color: var(--muted); }
+}
+@media screen and (max-width: 820px) {
+  .workspace { display: block; }
+  .calculator { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom: 96px; }
+  .actions {
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: white;
+    border-top: 1px solid var(--line);
+    padding: 10px 4% calc(10px + env(safe-area-inset-bottom));
+    box-shadow: 0 -5px 20px #133c2810;
+  }
+  .actions a { display: block; color: var(--muted); font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
+  .actions strong { display: block; font-size: 19px; color: var(--forest); }
+  button.save { width: 52%; flex-shrink: 0; padding: 0 6px; }
+  #summary { background-size: 108px; }
+}
+@media screen and (max-width: 640px) {
+  nav { flex-wrap: wrap; padding: 10px 0 8px; }
+  nav .brand { width: 100%; justify-content: center; font-size: 18px; }
+  .brand svg { width: 34px; height: 34px; }
+  nav a:not(.brand) { flex: 1; padding: 0; }
+  .heading { margin: 20px 0 14px; flex-wrap: wrap; gap: 6px; justify-content: space-between; }
+  h1 { width: 100%; }
+  .heading a { padding: 0 4px; }
+  .calculator section { padding: 16px; margin-bottom: 14px; }
+  .calculator h2 { margin-bottom: 14px; font-size: 18px; }
+  .fields { gap: 13px 9px; grid-template-columns: 1.35fr 1fr; }
+  .calculator label { font-size: 13px; }
+  .calculator input, .calculator select { padding: 0 7px; }
+  .calculator td::before { font-size: 12px; }
+}
 @media print {
-  .sidebar,
-  .btn,
-  .card-header button {
-    display: none !important;
-  }
-
-  .main-content {
-    margin-left: 0 !important;
-    width: 100% !important;
-  }
-
-  .card {
-    box-shadow: none !important;
-    border: 1px solid #dee2e6 !important;
-  }
+  header, .heading button, .heading a, .calculator button, #library, .actions, .notice { display: none; }
+  .workspace { display: block; }
+  #summary, #summary * { background: white; color: black; }
+  tr, #summary { break-inside: avoid; }
 }
