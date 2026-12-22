@@ -80,7 +80,17 @@ h1 { font-size: clamp(26px,3vw,36px); letter-spacing: -.035em; font-weight: 700;
   letter-spacing: -.5px;
   margin: 0 0 20px;
 }
-h2 svg { color: var(--green); width: 23px; height: 23px; }
+h2 svg { color: var(--green); width: 34px; height: 34px; padding: 6px; background: #e7f4eb; border-radius: 10px; }
+#status, #subtotal { margin-left: auto; letter-spacing: 0; color: var(--green); font-size: 16px; }
+#status { color: var(--muted); font-size: 13px; font-weight: 500; }
+.stepper { display: flex; margin-top: 7px; border: 1px solid #cad6cf; border-radius: 9px; }
+.stepper button { min-width: 44px; padding: 0; color: var(--green); font-size: 22px; }
+#servings { height: 45px; padding: 0; text-align: center; border: 0; appearance: textfield; }
+.fields > * { min-width: 0; }
+.calculator input:focus, .calculator select:focus { border-color: var(--green); outline: 3px solid #12634d24; }
+.calculator input:user-invalid { border-color: #bb3d23; }
+#search[hidden] { display: none; }
+#search { margin-bottom: 10px; }
 .fields { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
 .calculator label, th, td::before { font-weight: 600; font-size: 14px; }
 .calculator input, .calculator select {
@@ -113,18 +123,38 @@ button.delete { width: 44px; color: #995045; padding: 0; }
 button.delete:hover { background: #ffefec; color: #922917; }
 button.add { width: 100%; border: 1px dashed #80af99; background: #f3faf5; color: var(--green); margin-top: 6px; }
 #summary {
-  background: var(--forest) url(bowl.svg) no-repeat right 16px top 18px / 31%;
+  background: var(--forest) url(bowl.svg) no-repeat right 15px top 12px / 104px;
+  border-radius: 18px 18px 0 0;
+  position: relative;
   color: white;
   border: none;
   font-variant-numeric: tabular-nums;
   padding-bottom: 12px;
 }
-#summary h2 { margin-bottom: 26px; }
+#summary::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 7px;
+  background: linear-gradient(135deg,var(--forest) 50%,transparent 51%) left top / 14px 7px repeat-x,
+              linear-gradient(225deg,var(--forest) 50%,transparent 51%) left top / 14px 7px repeat-x;
+}
+#summary h2 { margin-bottom: 16px; }
+#summary { margin-bottom: 28px; }
+#split, #priceHint { margin: 14px 0 20px; font-size: 14px; }
+#priceHint { color: #cee2d9; }
+.meter { height: 8px; background: #83d8ac; border-radius: 8px; overflow: hidden; }
+#costShare { display: block; height: 100%; background: var(--gold); }
+.legend { display: flex; justify-content: space-between; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.legend span:first-child { color: var(--gold); }
+.legend span:last-child, #profit { color: #9af0bf; }
+#profit.loss { color: #ffb7a8; }
+#profit { font-size: 19px; }
 .amount, #summary dt { color: #cee2d9; font-size: 14px; }
 .amount strong { display: block; font-size: 38px; letter-spacing: -1.4px; color: white; overflow-wrap: anywhere; }
-dl { border-top: 1px dashed #80a799; margin: 17px 0 24px; }
+dl { border-top: 1px dashed #80a799; margin: 12px 0; }
 dl div, #savedRecipes div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-dl div { margin-top: 16px; }
+dl div { margin-top: 10px; }
 dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .text-success { color: #97ecc0; }
 .text-warning { color: var(--gold); }
@@ -132,10 +162,13 @@ dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .actions a { display: none; }
 button.save { background: var(--gold); color: #21352c; width: 100%; min-height: 49px; font-size: 16px; }
 button.save:hover { background: #ffe7a9; }
+.plan-link { display: block; padding: 12px 0; text-align: center; color: white; font-weight: 600; }
+.plan-link[hidden] { display: none; }
 button.print { color: white; width: 100%; margin-top: 6px; }
 #library h2 { margin-bottom: 12px; }
 #savedRecipes { color: var(--muted); font-size: 14px; }
-#savedRecipes button:first-child { color: var(--green); text-align: left; justify-content: start; flex: 1; overflow-wrap: anywhere; padding: 5px; }
+#savedRecipes button:first-child { color: var(--green); text-align: left; display: block; flex: 1; overflow-wrap: anywhere; padding: 5px; }
+#savedRecipes small { display: block; font-size: 13px; color: var(--muted); font-weight: 500; }
 #savedRecipes .delete { font-size: 22px; }
 details { margin-top: 16px; border-top: 1px solid var(--line); }
 summary { color: var(--green); font-weight: 600; cursor: pointer; padding: 14px 0 6px; }
@@ -190,27 +223,40 @@ details button, details button.delete { width: auto; padding: 0 9px; }
     padding: 10px 4% calc(10px + env(safe-area-inset-bottom));
     box-shadow: 0 -5px 20px #133c2810;
   }
-  .actions a { display: block; color: var(--muted); font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
-  .actions strong { display: block; font-size: 19px; color: var(--forest); }
-  button.save { width: 52%; flex-shrink: 0; padding: 0 6px; }
-  #summary { background-size: 108px; }
+  .actions a { display: flex; gap: clamp(10px, 4vw, 30px); color: var(--muted); font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
+  .actions strong { display: block; font-size: clamp(14px, 4vw, 18px); color: var(--forest); }
+  button.save { width: 42%; font-size: 14px; flex-shrink: 0; padding: 0 6px; }
+  .actions { z-index: 2; }
 }
 @media screen and (max-width: 640px) {
-  nav { flex-wrap: wrap; padding: 10px 0 8px; }
-  nav .brand { width: 100%; justify-content: center; font-size: 18px; }
+  nav { flex-wrap: wrap; padding: 5px 0 7px; gap: 3px; }
+  nav .brand { width: 100%; }
+  nav a:not(.brand) { flex: 1; font-size: 13px; gap: 4px; }
+  nav a:not(.brand) svg { width: 16px; }
+  nav .brand { font-size: 17px; }
   .brand svg { width: 34px; height: 34px; }
-  nav a:not(.brand) { flex: 1; padding: 0; }
+  nav a:not(.brand) { padding: 0 4px; }
   .heading { margin: 20px 0 14px; flex-wrap: wrap; gap: 6px; justify-content: space-between; }
   h1 { width: 100%; }
   .heading a { padding: 0 4px; }
   .calculator section { padding: 16px; margin-bottom: 14px; }
   .calculator h2 { margin-bottom: 14px; font-size: 18px; }
-  .fields { gap: 13px 9px; grid-template-columns: 1.35fr 1fr; }
+  .fields { gap: 13px 9px; grid-template-columns: 1fr minmax(126px, 42%); align-items: end; }
+  .stepper button { min-width: 40px; }
+  .calculator h2 { gap: 7px; }
   .calculator label { font-size: 13px; }
   .calculator input, .calculator select { padding: 0 7px; }
   .calculator td::before { font-size: 12px; }
 }
+@media screen and (max-width: 365px) {
+  button.save svg { display: none; }
+  .actions a { font-size: 12px; }
+  #summary { background-size: 80px; }
+  #status { font-size: 12px; }
+  .calculator h2 { font-size: 17px; }
+}
 @media print {
+  .plan-link, #summary::after, #status, .meter { display: none; }
   header, .heading button, .heading a, .calculator button, #library, .actions, .notice { display: none; }
   .workspace { display: block; }
   #summary, #summary * { background: white; color: black; }

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Business calculator | Food Costing Pro</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="business.css" />
+    <link rel="stylesheet" href="guide.css" />
+  </head>
+  <body class="calculator business">
+    <header>
+      <nav aria-label="Main">
+        <a class="brand" href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 15a5 5 0 1 1 2-9 5 5 0 0 1 8 0 5 5 0 1 1 2 9v6H6z M6 17h12 M10 14l-1-3m5 3 1-3"/></svg> Food Costing Pro</a>
+        <a href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2z M8 7h8 M8 12h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2"/></svg> Recipes</a>
+        <a href="business.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v11h18V10M2 10l2-7h16l2 7q-2 5-5 0-2 5-5 0-2 5-5 0-3 5-5 0ZM7 21v-6h5v6m4-5h2"/></svg> Business</a>
+        <a href="dashboard.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg> Dashboard</a>
+        <button type="button" id="guideButton" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2.2m0 3v.1"/></svg> Guide</button>
+      </nav>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <h1>Business calculator</h1>
+          <p id="draftStatus" role="status">New plan</p>
+        </div>
+        <button id="openLibrary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h7l2 3h9v12H3zM3 11h18"/></svg> Saved plans</button>
+        <button id="newPlan">+ New plan</button>
+      </div>
+      <p id="storageWarning" role="alert" hidden></p>
+      <div class="workspace">
+        <form id="plan">
+          <section>
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 18h20M4 15a8 8 0 0 1 16 0ZM12 7V4m-2 0h4"/></svg> Products <small id="productCount"></small></h2>
+            <div id="products"></div>
+            <div class="productActions">
+              <button type="button" class="add" id="addProduct">+ Add product</button>
+              <button type="button" class="add" id="pickRecipes" hidden>Add from recipes</button>
+            </div>
+            <template id="productRow">
+              <div class="product">
+                <div class="productHeader">
+                  <button type="button" class="toggle" aria-expanded="true">
+                    <span></span><small></small>
+                  </button>
+                  <button type="button" class="delete" aria-label="Remove product">×</button>
+                </div>
+                <div class="productBody">
+                  <div class="fields source">
+                    <label>Recipe
+                      <select name="recipe"><option value="">Manual</option></select>
+                    </label>
+                    <label>Product name
+                      <input name="productName" maxlength="80" placeholder="e.g. Adobo">
+                    </label>
+                  </div>
+                  <div class="snapshot" hidden>
+                    <span></span><button type="button">Update cost</button>
+                  </div>
+                  <div class="fields pricing">
+                    <label>Cost / serving (₱)
+                      <input name="cost" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00">
+                    </label>
+                    <label>Price / serving (₱)
+                      <input name="price" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="0.00">
+                    </label>
+                    <label>Servings / day
+                      <input name="daily" type="number" inputmode="numeric" min="0" step="1" required placeholder="e.g. 20">
+                    </label>
+                  </div>
+                  <details class="extras">
+                    <summary>Packaging &amp; selling fees</summary>
+                    <div class="fields">
+                      <label>Packaging / serving (₱)
+                        <input name="extra" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+                      </label>
+                      <label>Fee per sale (%)
+                        <input name="fee" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="0">
+                      </label>
+                    </div>
+                    <p>Fees apply to this product’s selling price.</p>
+                  </details>
+                  <p class="unitNote">Include ingredients and labor in your cost.</p>
+                </div>
+              </div>
+            </template>
+          </section>
+          <section>
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 15h2m5 0h2"/></svg> Monthly plan</h2>
+            <div class="fields">
+              <label>Days open
+                <input name="days" type="number" inputmode="numeric" min="1" max="31" required value="26">
+              </label>
+              <label>Profit goal (₱)
+                <input name="goal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Optional">
+              </label>
+            </div>
+          </section>
+          <section id="expensesPanel">
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18l-4-2-3 2-3-2-4 2zM9 8h6m-6 5h6"/></svg> Shared expenses</h2>
+            <p>Enter each bill once for the whole menu. Per-serving costs apply to every product. Skip costs already included above.</p>
+            <div id="items"></div>
+            <button type="button" class="add" id="addExpense">+ Add expense</button>
+            <datalist id="categories">
+              <option value="Rent"><option value="Electricity"><option value="Water">
+              <option value="Cooking gas"><option value="Staff wages"><option value="Owner pay">
+              <option value="Delivery"><option value="Transport"><option value="Cleaning supplies">
+              <option value="Internet"><option value="Marketing"><option value="Permits">
+              <option value="Equipment"><option value="Maintenance"><option value="Insurance">
+              <option value="Subscriptions"><option value="Waste and spoilage">
+            </datalist>
+            <template id="expenseRow">
+              <div class="expense">
+                <label>Expense
+                  <input type="text" list="categories" placeholder="e.g. Rent" maxlength="80">
+                </label>
+                <label>Amount (₱)
+                  <input type="number" name="fixed" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+                </label>
+                <label>Frequency
+                  <select>
+                    <option value="month">Monthly</option>
+                    <option value="day">Per open day</option>
+                    <option value="week">Weekly</option>
+                    <option value="year">Yearly</option>
+                    <option value="serving">Per serving</option>
+                    <option value="once">This month only</option>
+                  </select>
+                </label>
+                <button type="button" class="delete" aria-label="Remove expense">×</button>
+                <small></small>
+              </div>
+            </template>
+            <p>Weekly bills use 52 weeks divided by 12 months. Annual bills are spread over 12 months.</p>
+          </section>
+        </form>
+        <aside id="results" tabindex="-1">
+          <section id="summary" aria-label="Monthly estimate">
+            <h2>Monthly estimate</h2>
+            <div class="amount">Profit before tax<strong id="net">—</strong></div>
+            <p id="message" role="status"></p>
+            <div id="breakdown" hidden>
+              <div class="meter"><span id="costShare"></span></div>
+              <dl>
+                <div><dt>Servings sold</dt><dd id="sold"></dd></div>
+                <div><dt>Sales</dt><dd id="sales"></dd></div>
+                <div><dt>Recipe cost</dt><dd id="expenses"></dd></div>
+                <div><dt>Packaging &amp; per-serving extras</dt><dd id="perServing"></dd></div>
+                <div><dt>Selling fees</dt><dd id="fees"></dd></div>
+                <div><dt>Other bills this month</dt><dd id="bills"></dd></div>
+                <div class="expense-total"><dt>Total monthly expenses</dt><dd id="totalExpenses"></dd></div>
+                <div><dt>Profit margin</dt><dd id="margin"></dd></div>
+              </dl>
+            </div>
+            <div class="actions">
+              <a href="#results"><span>Profit / month<strong id="mobileNet">—</strong></span><span>Break-even<strong id="mobileEven">—</strong></span></a>
+              <button type="button" class="save" id="savePlan"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h11l5 5v13H3V3zM8 3v6h7V3M8 21v-7h8v7"/></svg> Save plan</button>
+            </div>
+            <a id="dashboardLink" class="plan-link" hidden>View plan on dashboard</a>
+          </section>
+          <section id="comparison" hidden>
+            <h2>Compare plans</h2>
+            <label>Compare this estimate with
+              <select id="baseline"></select>
+            </label>
+            <dl id="differences" hidden>
+              <div><dt>Sales change</dt><dd id="salesDiff"></dd></div>
+              <div><dt>Expense change</dt><dd id="expenseDiff"></dd></div>
+              <div><dt>Profit change</dt><dd id="netDiff"></dd></div>
+            </dl>
+          </section>
+          <section>
+            <h2>Sales targets</h2>
+            <dl>
+              <div><dt>Average left per serving</dt><dd id="left">—</dd></div>
+              <div><dt>Break-even servings / month</dt><dd id="even">—</dd></div>
+              <div><dt id="goalLabel">Daily break-even</dt><dd id="target">—</dd></div>
+              <div id="priceRow"><dt id="priceLabel">Break-even price</dt><dd id="minimum">—</dd></div>
+            </dl>
+            <p id="advice">Enter your numbers to see what it takes to cover your costs.</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <dialog id="picker" aria-labelledby="pickerTitle">
+      <form id="pickerForm">
+        <div class="dialogTitle">
+          <h2 id="pickerTitle">Add from recipes</h2>
+          <button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+        </div>
+        <p>Enter daily servings for the recipes you want. Leave the rest blank.</p>
+        <input id="filter" type="search" aria-label="Search recipes" placeholder="Search recipes" autofocus>
+        <div id="choices"></div>
+        <p id="noMatch" hidden>No matching recipes.</p>
+        <button id="addSelected" type="submit" class="save">Add recipes</button>
+      </form>
+    </dialog>
+    <dialog id="libraryDialog" aria-labelledby="libraryTitle">
+      <div class="dialogTitle">
+        <h2 id="libraryTitle">Saved plans</h2>
+        <button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+      </div>
+      <p>Plans are stored in this browser. Open a plan to edit it or save a copy.</p>
+      <div id="planList"></div>
+    </dialog>
+    <dialog id="saveDialog" aria-labelledby="saveTitle">
+      <form id="saveForm">
+        <div class="dialogTitle">
+          <h2 id="saveTitle">Save plan</h2>
+          <button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button>
+        </div>
+        <label>Plan name
+          <input id="planName" required maxlength="100" pattern=".*\S.*" placeholder="e.g. Main branch, March" autofocus>
+        </label>
+        <p>Saved on this browser with current recipe costs. Use a different name to save a copy.</p>
+        <button type="submit" class="save" id="confirmSave">Save plan</button>
+      </form>
+    </dialog>
+    <script src="business.js"></script>
+    <script src="planner.js"></script>
+    <script src="transfer.js"></script>
+    <script src="guide.js"></script>
+  </body>
+</html>

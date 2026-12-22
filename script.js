@@ -1,21 +1,15 @@
 // Food Costing Calculator JavaScript
 class FoodCostingCalculator {
   constructor() {
-    this.ingredients = [];
     this.currentRecipe = null;
-    this.isCalculating = false; // Prevent recursion
-    this.autoSaveTimer = null; // For debounced auto-save
-    this.init();
-  }
-
-  init() {
+    this.dirty = false;
     this.loadSavedRecipes();
     this.addIngredient(); // Add first ingredient row
     this.bindEvents();
   }
 
   bindEvents() {
-    document.querySelector(".workspace").addEventListener("input", () => this.calculateCosts());
+    document.getElementById("editor").addEventListener("input", () => this.calculateCosts());
 
     // Keyboard shortcuts
     document.addEventListener("keydown", e => {
@@ -31,7 +25,7 @@ class FoodCostingCalculator {
   }
 
   // Ingredient Management
-  addIngredient() {
+  addIngredient(ingredient) {
     const table = document.getElementById("ingredientsTable");
     const row = table.insertRow();
     row.innerHTML = `
@@ -39,7 +33,7 @@ class FoodCostingCalculator {
                 <input aria-label="Ingredient name" class="ingredient-name" placeholder="Ingredient name" list="ingredientsList">
             </td>
             <td data-label="Quantity">
-                <input aria-label="Quantity" type="number" inputmode="decimal" class="ingredient-quantity" step="0.01" min="0" placeholder="0">
+                <input aria-label="Quantity" type="number" inputmode="decimal" class="ingredient-quantity" step="any" min="0" placeholder="0">
             </td>
             <td data-label="Unit">
                 <select aria-label="Unit" class="ingredient-unit">
@@ -57,7 +51,7 @@ class FoodCostingCalculator {
                 </select>
             </td>
             <td data-label="Unit cost (₱)">
-                <input aria-label="Unit cost in pesos" type="number" inputmode="decimal" class="ingredient-cost" step="0.01" min="0" placeholder="0.00">
+                <input aria-label="Unit cost in pesos" type="number" inputmode="decimal" class="ingredient-cost" step="any" min="0" placeholder="0.00">
             </td>
             <td class="ingredient-total">₱0.00</td>
             <td>
@@ -66,7 +60,14 @@ class FoodCostingCalculator {
                 </button>
             </td>
         `;
-    return row.querySelector("input");
+    const name = row.querySelector(".ingredient-name");
+    if (ingredient) {
+      name.value = ingredient.name;
+      row.querySelector(".ingredient-quantity").value = ingredient.quantity;
+      row.querySelector(".ingredient-unit").value = ingredient.unit;
+      row.querySelector(".ingredient-cost").value = ingredient.cost;
+    }
+    return name;
   }
 
   removeIngredient(button) {
@@ -74,120 +75,77 @@ class FoodCostingCalculator {
     this.calculateCosts();
   }
 
-  // Cost Calculations
-  calculateCosts() {
-    // Prevent recursion by checking if already calculating
-    if (this.isCalculating) return;
-    this.isCalculating = true;
-
-    const rows = document.querySelectorAll("#ingredientsTable tr");
-    let totalIngredientCost = 0;
-
-    rows.forEach(row => {
-      const quantity = parseFloat(
-        row.querySelector(".ingredient-quantity")?.value || 0
-      );
-      const cost = parseFloat(
-        row.querySelector(".ingredient-cost")?.value || 0
-      );
-      const total = quantity * cost;
-
-      const totalElement = row.querySelector(".ingredient-total");
-      if (totalElement) {
-        totalElement.textContent = `₱${total.toFixed(2)}`;
-      }
-
-      totalIngredientCost += total;
-    });
-
-    const laborCost = parseFloat(
-      document.getElementById("laborCost").value || 0
-    );
-    const servings = Math.max(1, parseInt(document.getElementById("servings").value) || 1);
-
-    const totalCost = totalIngredientCost + laborCost;
-    const costPerServing = totalCost / servings;
-
-    // Update display
-    this.updateCostDisplay("totalCost", totalCost);
-    this.updateCostDisplay("mobileCost", totalCost);
-    this.updateCostDisplay("costPerServing", costPerServing);
-
-    this.calculateProfitability();
-
-    // Reset the calculating flag
-    this.isCalculating = false;
-
-    // Auto-save with debounce
-    this.debouncedAutoSave();
+  changeServings(delta) {
+    const servings = document.getElementById("servings");
+    servings.stepUp(delta);
+    this.calculateCosts();
   }
 
-  calculateProfitability() {
-    const sellingPrice = parseFloat(
-      document.getElementById("sellingPrice").value || 0
-    );
-    const costPerServing = parseFloat(
-      document.getElementById("costPerServing").textContent.replace("₱", "") ||
-        0
-    );
-
-    if (sellingPrice > 0) {
-      const profit = sellingPrice - costPerServing;
-      const profitMargin = (profit / sellingPrice) * 100;
-      const foodCostPercentage = (costPerServing / sellingPrice) * 100;
-
-      document.getElementById(
-        "profitMargin"
-      ).textContent = `${profitMargin.toFixed(1)}%`;
-      document.getElementById(
-        "foodCostPercentage"
-      ).textContent = `${foodCostPercentage.toFixed(1)}%`;
-
-      // Color coding for profitability
-      const marginElement = document.getElementById("profitMargin");
-      const costElement = document.getElementById("foodCostPercentage");
-
-      if (profitMargin >= 60) {
-        marginElement.className = "text-success";
-      } else if (profitMargin >= 30) {
-        marginElement.className = "text-warning";
-      } else {
-        marginElement.className = "text-danger";
-      }
-
-      if (foodCostPercentage <= 30) {
-        costElement.className = "text-success";
-      } else if (foodCostPercentage <= 40) {
-        costElement.className = "text-warning";
-      } else {
-        costElement.className = "text-danger";
-      }
-    } else {
-      document.getElementById("profitMargin").textContent = "0%";
-      document.getElementById("foodCostPercentage").textContent = "0%";
+  calculateCosts(edited = true) {
+    let ingredients = 0;
+    for (const row of document.querySelectorAll("#ingredientsTable tr")) {
+      const quantity = row.querySelector(".ingredient-quantity");
+      const cost = row.querySelector(".ingredient-cost");
+      const name = row.querySelector(".ingredient-name");
+      const started = Boolean(name.value.trim() || quantity.value || cost.value);
+      name.setCustomValidity(started && !name.value.trim() ? "Enter an ingredient name." : "");
+      quantity.setCustomValidity(started && !(quantity.valueAsNumber > 0) ? "Enter a quantity above zero." : "");
+      cost.required = started;
+      const unit = row.querySelector(".ingredient-unit").value;
+      const total = Number(quantity.value) * Number(cost.value);
+      row.querySelector(".ingredient-total").textContent = `₱${total.toFixed(2)}`;
+      cost.parentElement.dataset.label = `₱ per ${unit}`;
+      cost.setAttribute("aria-label", `Cost in pesos per ${unit}`);
+      ingredients += total;
     }
+    const labor = Number(document.getElementById("laborCost").value);
+    const total = ingredients + labor;
+    const servings = document.getElementById("servings");
+    const portion = servings.validity.valid ? total / servings.valueAsNumber : null;
+    this.updateCostDisplay("subtotal", ingredients);
+    this.updateCostDisplay("ingredientCost", ingredients);
+    this.updateCostDisplay("laborTotal", labor);
+    this.updateCostDisplay("totalCost", total);
+    this.updateCostDisplay("mobileCost", total);
+    this.updateCostDisplay("costPerServing", portion);
+    this.updateCostDisplay("mobileServing", portion);
+
+    const price = Number(document.getElementById("sellingPrice").value);
+    const showMargin = price > 0 && portion !== null;
+    document.getElementById("split").hidden = !showMargin;
+    const hint = document.getElementById("priceHint");
+    hint.hidden = showMargin;
+    hint.textContent = portion === null ? "Enter a whole number of servings above zero."
+      : "Enter a selling price to see your margin.";
+    this.updateCostDisplay("profit", showMargin ? price - portion : null);
+    document.getElementById("profit").classList.toggle("loss", showMargin && price < portion);
+    if (showMargin) {
+      const share = portion / price * 100;
+      document.getElementById("costShare").style.width = Math.min(100, share) + "%";
+      document.getElementById("foodCostPercentage").textContent = share.toFixed(1) + "%";
+      document.getElementById("profitMargin").textContent = (100 - share).toFixed(1) + "%";
+    }
+    if (edited) {
+      this.dirty = true;
+      document.querySelector(".notice")?.remove();
+    }
+    this.autoSave();
   }
 
   updateCostDisplay(elementId, value) {
     const element = document.getElementById(elementId);
-    element.textContent = `₱${value.toFixed(2)}`;
+    element.textContent = value === null ? "—" : `₱${value.toFixed(2)}`;
   }
 
   // Recipe Management
-  newRecipe() {
-    if (confirm("Start a new recipe? Unsaved changes will be lost.")) {
-      this.clearForm();
-      this.currentRecipe = null;
-      this.showMessage("New recipe started", "success");
-    }
+  canReplaceDraft() {
+    return !this.dirty || confirm("Discard your draft? Changes since your last save will be lost.");
   }
 
-  // Debounced auto-save to prevent loops
-  debouncedAutoSave() {
-    clearTimeout(this.autoSaveTimer);
-    this.autoSaveTimer = setTimeout(() => {
-      this.autoSave();
-    }, 500);
+  newRecipe() {
+    if (!this.canReplaceDraft()) return;
+    this.clearForm();
+    document.getElementById("recipeName").focus();
   }
 
   saveRecipe() {
@@ -199,13 +157,25 @@ class FoodCostingCalculator {
       return;
     }
 
-    const recipe = this.getRecipeData();
+    for (const input of document.querySelectorAll("#editor input")) {
+      if (!input.reportValidity()) return;
+    }
     const recipes = this.getSavedRecipes();
+    if (Object.hasOwn(recipes, recipeName) && this.currentRecipe !== recipeName &&
+        !confirm(`Replace the saved recipe “${recipeName}”?`)) return;
 
-    recipes[recipeName] = recipe;
-    localStorage.setItem("foodCostingRecipes", JSON.stringify(recipes));
-
+    const recipe = this.getRecipeData();
+    recipe.name = recipeName;
+    try {
+      localStorage.setItem("foodCostingRecipes", JSON.stringify({ ...recipes, [recipeName]: recipe }));
+    } catch {
+      this.showMessage("Could not save. Check your browser storage.", "danger");
+      return;
+    }
     this.currentRecipe = recipeName;
+    this.dirty = false;
+    this.autoSave();
+    document.getElementById("search").value = "";
     this.loadSavedRecipes();
     this.showMessage(`Recipe "${recipeName}" saved successfully!`, "success");
   }
@@ -214,9 +184,10 @@ class FoodCostingCalculator {
     const recipes = this.getSavedRecipes();
     const recipe = recipes[recipeName];
 
-    if (recipe) {
-      this.loadRecipeData(recipe);
+    if (recipe && this.canReplaceDraft()) {
       this.currentRecipe = recipeName;
+      this.dirty = false;
+      this.loadRecipeData(recipe);
 
       window.scrollTo(0, 0);
       this.showMessage(
@@ -232,43 +203,34 @@ class FoodCostingCalculator {
     ) {
       const recipes = this.getSavedRecipes();
       delete recipes[recipeName];
-      if (this.currentRecipe === recipeName) this.currentRecipe = null;
+      if (this.currentRecipe === recipeName) {
+        this.currentRecipe = null;
+        this.dirty = true;
+        this.autoSave();
+      }
       localStorage.setItem("foodCostingRecipes", JSON.stringify(recipes));
       this.loadSavedRecipes();
       this.showMessage(`Recipe "${recipeName}" deleted`, "info");
     }
   }
 
-  getRecipeData() {
-    const rows = document.querySelectorAll("#ingredientsTable tr");
+  getRecipeData(draft = false) {
+    const read = input => draft ? input.value : Number(input.value);
     const ingredients = [];
-
-    rows.forEach(row => {
-      const name = row.querySelector(".ingredient-name")?.value || "";
-      const quantity = parseFloat(
-        row.querySelector(".ingredient-quantity")?.value || 0
-      );
-      const unit = row.querySelector(".ingredient-unit")?.value || "";
-      const cost = parseFloat(
-        row.querySelector(".ingredient-cost")?.value || 0
-      );
-
-      if (name && quantity > 0) {
-        ingredients.push({ name, quantity, unit, cost });
-      }
-    });
-
+    for (const row of document.querySelectorAll("#ingredientsTable tr")) {
+      const name = row.querySelector(".ingredient-name").value;
+      const quantity = read(row.querySelector(".ingredient-quantity"));
+      const unit = row.querySelector(".ingredient-unit").value;
+      const cost = read(row.querySelector(".ingredient-cost"));
+      if (draft || name.trim()) ingredients.push({ name, quantity, unit, cost });
+    }
     return {
       name: document.getElementById("recipeName").value,
-      servings: Math.max(1, parseInt(document.getElementById("servings").value) || 1),
-      sellingPrice: parseFloat(
-        document.getElementById("sellingPrice").value || 0
-      ),
-      laborCost: parseFloat(document.getElementById("laborCost").value || 0),
-      ingredients: ingredients,
-      totalCost: document
-        .getElementById("totalCost")
-        .textContent.replace("₱", ""),
+      servings: read(document.getElementById("servings")),
+      sellingPrice: read(document.getElementById("sellingPrice")),
+      laborCost: read(document.getElementById("laborCost")),
+      ingredients,
+      totalCost: document.getElementById("totalCost").textContent.slice(1),
       lastModified: new Date().toISOString(),
     };
   }
@@ -284,28 +246,14 @@ class FoodCostingCalculator {
 
     // Load ingredients
     if (!recipe.ingredients.length) this.addIngredient();
-    recipe.ingredients.forEach(ingredient => {
-      this.addIngredient();
-      const rows = document.querySelectorAll("#ingredientsTable tr");
-      const lastRow = rows[rows.length - 1];
-
-      lastRow.querySelector(".ingredient-name").value = ingredient.name;
-      lastRow.querySelector(".ingredient-quantity").value = ingredient.quantity;
-      lastRow.querySelector(".ingredient-unit").value = ingredient.unit;
-      lastRow.querySelector(".ingredient-cost").value = ingredient.cost;
-    });
-
-    this.calculateCosts();
+    recipe.ingredients.forEach(ingredient => this.addIngredient(ingredient));
+    this.calculateCosts(false);
   }
 
   clearForm() {
-    document.getElementById("recipeName").value = "";
-    document.getElementById("servings").value = "1";
-    document.getElementById("sellingPrice").value = "";
-    document.getElementById("laborCost").value = "0";
-    document.getElementById("ingredientsTable").innerHTML = "";
-    this.addIngredient();
-    this.calculateCosts();
+    this.currentRecipe = null;
+    this.dirty = false;
+    this.loadRecipeData({ name: "", servings: 1, sellingPrice: "", laborCost: "", ingredients: [] });
   }
 
   // LocalStorage Management
@@ -317,14 +265,23 @@ class FoodCostingCalculator {
     const recipes = this.getSavedRecipes();
     const container = document.getElementById("savedRecipes");
 
+    const search = document.getElementById("search");
+    const query = search.value.trim().toLowerCase();
+    search.hidden = Object.keys(recipes).length < 2;
+    if (search.hidden) search.value = "";
     container.replaceChildren();
     if (!Object.keys(recipes).length) {
       container.textContent = "Save a recipe to see it here.";
     }
     for (const name of Object.keys(recipes)) {
+      if (!search.hidden && !name.toLowerCase().includes(query)) continue;
       const item = document.createElement("div");
       const open = document.createElement("button");
       open.textContent = name;
+      const detail = document.createElement("small");
+      const recipe = recipes[name];
+      detail.textContent = `${recipe.servings} ${recipe.servings === 1 ? "serving" : "servings"} · ₱${recipe.totalCost} total`;
+      open.append(detail);
       open.onclick = () => this.selectRecipe(name);
       const remove = document.createElement("button");
       remove.textContent = "×";
@@ -334,32 +291,34 @@ class FoodCostingCalculator {
       item.append(open, remove);
       container.append(item);
     }
+    if (!container.hasChildNodes()) container.textContent = "No matching recipes.";
   }
 
   autoSave() {
-    const recipeName = document.getElementById("recipeName").value.trim();
-    if (recipeName && this.currentRecipe === recipeName) {
-      // Auto-save current recipe
-      const recipe = this.getRecipeData();
-      const recipes = this.getSavedRecipes();
-      recipes[recipeName] = recipe;
-      localStorage.setItem("foodCostingRecipes", JSON.stringify(recipes));
+    const state = this.getRecipeData(true);
+    state.currentRecipe = this.currentRecipe;
+    state.dirty = this.dirty;
+    const updating = this.currentRecipe && state.name.trim() === this.currentRecipe;
+    document.getElementById("saveLabel").textContent = updating ? "Save changes"
+      : this.currentRecipe ? "Save copy" : "Save recipe";
+    const plan = document.getElementById("planRecipe");
+    plan.hidden = !updating || this.dirty;
+    if (!plan.hidden) plan.href = "business.html?recipe=" + encodeURIComponent(this.currentRecipe);
+    const status = document.getElementById("status");
+    try {
+      localStorage.setItem("foodCostingCurrentState", JSON.stringify(state));
+      status.textContent = this.dirty ? "Draft saved" : updating ? "Saved" : "New draft";
+    } catch {
+      status.textContent = "Draft not saved";
     }
-
-    // Save current state
-    const currentState = this.getRecipeData();
-    localStorage.setItem(
-      "foodCostingCurrentState",
-      JSON.stringify(currentState)
-    );
   }
 
   loadAutoSave() {
-    const currentState = localStorage.getItem("foodCostingCurrentState");
-    if (currentState) {
-      const state = JSON.parse(currentState);
-      this.loadRecipeData(state);
-    }
+    const state = JSON.parse(localStorage.getItem("foodCostingCurrentState"));
+    if (!state) return;
+    this.currentRecipe = state.currentRecipe || null;
+    this.dirty = state.dirty ?? Boolean(state.name || state.ingredients.length || state.laborCost || state.sellingPrice);
+    this.loadRecipeData(state);
   }
 
   // Utility Functions
@@ -432,7 +391,11 @@ class FoodCostingCalculator {
             JSON.stringify(finalRecipes)
           );
 
-          // Refresh the UI
+          if (this.currentRecipe && (!shouldMerge || Object.hasOwn(importedData, this.currentRecipe))) {
+            this.currentRecipe = null;
+            this.dirty = true;
+            this.autoSave();
+          }
           this.loadSavedRecipes();
 
           const importCount = Object.keys(importedData).length;
@@ -463,7 +426,7 @@ class FoodCostingCalculator {
       localStorage.removeItem("foodCostingCurrentState");
       this.loadSavedRecipes();
       this.clearForm();
-      this.showMessage("All data cleared", "info");
+      this.showMessage("Recipes cleared", "info");
     }
   }
 
@@ -479,12 +442,9 @@ class FoodCostingCalculator {
 }
 
 const calculator = new FoodCostingCalculator();
+calculator.loadAutoSave();
 const requestedRecipe = new URLSearchParams(location.search).get("recipe");
 if (requestedRecipe && Object.hasOwn(calculator.getSavedRecipes(), requestedRecipe)) {
   calculator.selectRecipe(requestedRecipe);
   history.replaceState(null, "", location.pathname);
-} else {
-  calculator.loadAutoSave();
 }
-
-window.addEventListener("pagehide", () => calculator.autoSave());

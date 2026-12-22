@@ -3,382 +3,118 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dashboard - Food Costing Analytics</title>
-    <!-- Bootstrap CSS -->
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <!-- Font Awesome for icons -->
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-      rel="stylesheet"
-    />
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>Dashboard | Food Costing Pro</title>
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="dashboard.css" />
+    <link rel="stylesheet" href="guide.css" />
   </head>
-  <body>
+  <body class="calculator dashboard">
     <header>
       <nav aria-label="Main">
         <a class="brand" href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 15a5 5 0 1 1 2-9 5 5 0 0 1 8 0 5 5 0 1 1 2 9v6H6z M6 17h12 M10 14l-1-3m5 3 1-3"/></svg> Food Costing Pro</a>
-        <a href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2z M8 7h8 M8 12h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2"/></svg> Calculator</a>
+        <a href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12q2 0 2 2v16q0 2-2 2H6q-2 0-2-2V4q0-2 2-2z M8 7h8 M8 12h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2"/></svg> Recipes</a>
+        <a href="business.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v11h18V10M2 10l2-7h16l2 7q-2 5-5 0-2 5-5 0-2 5-5 0-3 5-5 0ZM7 21v-6h5v6m4-5h2"/></svg> Business</a>
         <a href="dashboard.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg> Dashboard</a>
+        <button type="button" id="guideButton" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2.2m0 3v.1"/></svg> Guide</button>
       </nav>
     </header>
-    <main class="container-fluid">
-      <div class="heading"><h1>Dashboard</h1><span id="currentTime"></span></div>
-      <!-- Overview Cards -->
-      <div class="row mb-4">
-        <div class="col-6 col-lg-3">
-          <div class="card stat-card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between">
-                <div>
-                  <h6 class="card-title">Total Recipes</h6>
-                  <h3 id="totalRecipes">0</h3>
-                </div>
-                <div class="stat-icon">
-                  <i class="fas fa-book"></i>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="card stat-card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between">
-                <div>
-                  <h6 class="card-title">Avg Profit Margin</h6>
-                  <h3 id="avgProfitMargin">0%</h3>
-                </div>
-                <div class="stat-icon">
-                  <i class="fas fa-percentage"></i>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="card stat-card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between">
-                <div>
-                  <h6 class="card-title">Avg Food Cost %</h6>
-                  <h3 id="avgFoodCost">0%</h3>
-                </div>
-                <div class="stat-icon">
-                  <i class="fas fa-chart-pie"></i>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-6 col-lg-3">
-          <div class="card stat-card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between">
-                <div>
-                  <h6 class="card-title">Monthly estimate</h6>
-                  <h3 id="revenueProjection">₱0</h3>
-                  <small>50 sales per day</small>
-                </div>
-                <div class="stat-icon">
-                  <i class="fas fa-money-bill-wave"></i>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <main>
+      <div class="heading">
+        <h1>Dashboard</h1>
+        <button type="button" onclick="window.print()">Print report</button>
+        <button type="button" id="export">Export report</button>
+        <button type="button" id="share">Share summary</button>
+      </div>
+      <p id="shareStatus" role="status"></p>
+      <section id="emptyPlan" hidden>
+        <h2>How much will your menu earn?</h2>
+        <p id="planNotice">Save a business plan to see monthly profit, expenses and which products help cover your bills.</p>
+        <a href="business.html" class="primary">Create a business plan</a>
+      </section>
+      <div id="planReport" class="pair" hidden>
+        <section id="summary">
+          <h2>Monthly forecast</h2>
+          <label>Saved plan
+            <select id="planSelect"></select>
+          </label>
+          <strong id="planName"></strong>
+          <div class="amount">Profit before tax<strong id="monthlyProfit"></strong></div>
+          <progress id="goalMeter" aria-label="Monthly profit goal"></progress>
+          <p id="goalText" role="status"></p>
+          <dl>
+            <div><dt>Sales</dt><dd id="monthlySales"></dd></div>
+            <div><dt>Total expenses</dt><dd id="monthlyExpenses"></dd></div>
+            <div><dt>Servings sold</dt><dd id="monthlyServings"></dd></div>
+            <div><dt>Break-even servings</dt><dd id="breakEven"></dd></div>
+          </dl>
+          <a id="editPlan" class="primary">Edit plan</a>
+        </section>
+        <section>
+          <h2>Product contributions</h2>
+          <p>Monthly sales less each product’s costs and fees, before shared bills.</p>
+          <ol id="contributions"></ol>
+        </section>
       </div>
 
-      <section class="card mb-4">
-        <div class="card-header"><h5>Profitability trends</h5>30 days of sample data</div>
-        <div class="card-body chart-area">
-          <canvas id="profitabilityChart"></canvas>
+      <section>
+        <h2>Recipe margins <span id="totalRecipes"></span></h2>
+        <p id="recipeNote">Select a recipe to edit it. Margins include recipe costs only.</p>
+        <div id="recipeStats" class="metrics">
+          <span>Average margin <strong id="avgProfitMargin"></strong></span>
+          <span>Average cost share <strong id="avgFoodCost"></strong></span>
         </div>
+        <div id="recipeList"></div>
+        <a href="index.html" id="newRecipe" class="primary" hidden>Create a recipe</a>
       </section>
 
-      <!-- Recipe Performance & Marketing Insights -->
-      <div class="row mb-4">
-        <div class="col-lg-6">
-          <div class="card">
-            <div class="card-header">
-              <h5><i class="fas fa-trophy"></i> Top Performing Recipes</h5>
-            </div>
-            <div class="card-body">
-              <div class="table-responsive">
-                <table class="table table-hover">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Recipe</th>
-                      <th>Profit Margin</th>
-                      <th>Food Cost %</th>
-                      <th>Potential</th>
-                    </tr>
-                  </thead>
-                  <tbody id="topRecipesTable">
-                    <!-- Data will be populated here -->
-                  </tbody>
-                </table>
-              </div>
-            </div>
+      <div class="pair" id="tools">
+        <section id="pricing">
+          <h2>Pricing simulator</h2>
+          <label>Recipe
+            <select id="simulatorRecipe"></select>
+          </label>
+          <label>Target margin <output id="targetMarginValue"></output>
+            <input type="range" id="targetMargin" min="20" max="80" value="50">
+          </label>
+          <div class="metrics" aria-live="polite">
+            <span>Current price <strong id="currentPrice"></strong></span>
+            <span>Price for target <strong id="recommendedPrice"></strong></span>
           </div>
-        </div>
-        <div class="col-lg-6">
-          <div class="card">
-            <div class="card-header">
-              <h5>
-                <i class="fas fa-exclamation-triangle"></i> Recipes Needing
-                Attention
-              </h5>
-            </div>
-            <div class="card-body">
-              <div class="table-responsive">
-                <table class="table table-hover">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Recipe</th>
-                      <th>Issue</th>
-                      <th>Impact</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody id="attentionRecipesTable">
-                    <!-- Data will be populated here -->
-                  </tbody>
-                </table>
-              </div>
-            </div>
+          <p>Based on recipe cost per serving. Check Business for fees and shared bills.</p>
+          <label>Competitor price (₱)
+            <input type="number" id="competitorPrice" min="0.01" step="0.01" inputmode="decimal" placeholder="Optional">
+          </label>
+          <p id="competitiveInsights" role="status"></p>
+        </section>
+        <section>
+          <h2>Sales scenarios</h2>
+          <div class="fields">
+            <label>Daily servings
+              <input type="number" id="dailySales" min="0" step="1" inputmode="numeric" placeholder="e.g. 20">
+            </label>
+            <label>Season
+              <select id="seasonalFactor">
+                <option value="0.8">Low (−20%)</option>
+                <option value="1" selected>Normal</option>
+                <option value="1.3">Peak (+30%)</option>
+                <option value="1.5">Holiday (+50%)</option>
+              </select>
+            </label>
           </div>
-        </div>
-      </div>
-
-      <!-- Marketing & Sales Strategy Section -->
-      <div class="row mb-4">
-        <div class="col-lg-8">
-          <div class="card">
-            <div class="card-header">
-              <h5><i class="fas fa-bullhorn"></i> Marketing Recommendations</h5>
-            </div>
-            <div class="card-body">
-              <div id="marketingRecommendations">
-                <!-- Marketing insights will be populated here -->
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4">
-          <div class="card">
-            <div class="card-header">
-              <h5><i class="fas fa-calculator"></i> Pricing Simulator</h5>
-            </div>
-            <div class="card-body">
-              <div class="mb-3">
-                <label for="simulatorRecipe" class="form-label"
-                  >Select Recipe</label
-                >
-                <select class="form-select" id="simulatorRecipe">
-                  <option value="">Choose recipe...</option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label for="targetMargin" class="form-label"
-                  >Target Profit Margin (%)</label
-                >
-                <input
-                  type="range"
-                  class="form-range"
-                  id="targetMargin"
-                  min="20"
-                  max="80"
-                  value="50"
-                />
-                <div class="d-flex justify-content-between">
-                  <span>20%</span>
-                  <span id="targetMarginValue">50%</span>
-                  <span>80%</span>
-                </div>
-              </div>
-              <div class="alert alert-info">
-                <strong>Recommended Price:</strong><br />
-                <span id="recommendedPrice" class="h4">₱0.00</span>
-              </div>
-              <div class="mt-3">
-                <h6>Market Positioning:</h6>
-                <div id="marketPositioning"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Competitive Analysis & Cost Optimization -->
-      <div class="row mb-4">
-        <div class="col-lg-6">
-          <div class="card">
-            <div class="card-header">
-              <h5><i class="fas fa-balance-scale"></i> Competitive Analysis</h5>
-            </div>
-            <div class="card-body">
-              <div class="mb-3">
-                <label for="competitorPrice" class="form-label"
-                  >Competitor Average Price</label
-                >
-                <input
-                  type="number"
-                  class="form-control"
-                  id="competitorPrice"
-                  step="0.01"
-                  placeholder="Enter competitor price"
-                />
-              </div>
-              <div class="mb-3">
-                <label for="marketSegment" class="form-label"
-                  >Market Segment</label
-                >
-                <select class="form-select" id="marketSegment">
-                  <option value="budget">Budget (Mass Market)</option>
-                  <option value="mid">Mid-Range</option>
-                  <option value="premium">Premium</option>
-                  <option value="luxury">Luxury</option>
-                </select>
-              </div>
-              <div id="competitiveInsights"></div>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-6">
-          <div class="card">
-            <div class="card-header">
-              <h5><i class="fas fa-cogs"></i> Cost Optimization</h5>
-            </div>
-            <div class="card-body">
-              <div id="optimizationSuggestions">
-                <!-- Cost optimization suggestions will be populated here -->
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sales Forecasting -->
-      <div class="row mb-4">
-        <div class="col-12">
-          <div class="card">
-            <div class="card-header">
-              <h5>
-                <i class="fas fa-chart-bar"></i> Sales Forecasting & Scenarios
-              </h5>
-            </div>
-            <div class="card-body">
-              <div class="row">
-                <div class="col-md-4">
-                  <h6>Sales Volume Projections</h6>
-                  <div class="mb-3">
-                    <label for="dailySales" class="form-label"
-                      >Expected Daily Sales (units)</label
-                    >
-                    <input
-                      type="number"
-                      class="form-control"
-                      id="dailySales"
-                      value="50"
-                      onchange="calculateForecasts()"
-                    />
-                  </div>
-                  <div class="mb-3">
-                    <label for="seasonalFactor" class="form-label"
-                      >Seasonal Factor</label
-                    >
-                    <select
-                      class="form-select"
-                      id="seasonalFactor"
-                      onchange="calculateForecasts()"
-                    >
-                      <option value="0.8">Low Season (-20%)</option>
-                      <option value="1" selected>Normal Season</option>
-                      <option value="1.3">Peak Season (+30%)</option>
-                      <option value="1.5">Holiday Season (+50%)</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="col-md-8">
-                  Sample forecast
-                  <div class="chart-area"><canvas id="forecastChart"></canvas></div>
-                </div>
-              </div>
-              <div class="row mt-4">
-                <div class="col-6 col-lg-3">
-                  <div class="bg-light p-3 rounded text-center">
-                    <h6 class="text-muted">Daily Revenue</h6>
-                    <h4 class="text-primary" id="dailyRevenue">₱0</h4>
-                  </div>
-                </div>
-                <div class="col-6 col-lg-3">
-                  <div class="bg-light p-3 rounded text-center">
-                    <h6 class="text-muted">Weekly Revenue</h6>
-                    <h4 class="text-success" id="weeklyRevenue">₱0</h4>
-                  </div>
-                </div>
-                <div class="col-6 col-lg-3">
-                  <div class="bg-light p-3 rounded text-center">
-                    <h6 class="text-muted">Monthly Revenue</h6>
-                    <h4 class="text-info" id="monthlyRevenue">₱0</h4>
-                  </div>
-                </div>
-                <div class="col-6 col-lg-3">
-                  <div class="bg-light p-3 rounded text-center">
-                    <h6 class="text-muted">Annual Revenue</h6>
-                    <h4 class="text-warning" id="annualRevenue">₱0</h4>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Action Center -->
-      <div class="row mb-4">
-        <div class="col-12">
-          <div class="card">
-            <div class="card-header">
-              <h5><i class="fas fa-tasks"></i> Action Center</h5>
-            </div>
-            <div class="card-body">
-              <div class="row">
-                <div class="col-md-6">
-                  <h6><i class="fas fa-rocket"></i> Quick Actions</h6>
-                  <div class="d-grid gap-2">
-                    <button class="btn btn-primary" onclick="generateReport()">
-                      <i class="fas fa-file-alt"></i> Generate Full Report
-                    </button>
-                    <button class="btn btn-success" onclick="exportDashboard()">
-                      <i class="fas fa-download"></i> Export Dashboard Data
-                    </button>
-                    <button class="btn btn-info" onclick="shareInsights()">
-                      <i class="fas fa-share"></i> Share Key Insights
-                    </button>
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <h6><i class="fas fa-bell"></i> Sample alerts</h6>
-                  <div id="smartAlerts">
-                    <!-- Smart alerts will be populated here -->
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+          <p id="forecastNote"></p>
+          <dl aria-live="polite">
+            <div><dt>Daily sales</dt><dd id="dailyRevenue"></dd></div>
+            <div><dt>Weekly average</dt><dd id="weeklyRevenue"></dd></div>
+            <div><dt>Monthly sales</dt><dd id="monthlyRevenue"></dd></div>
+            <div id="scenarioProfit"><dt>Monthly profit before tax</dt><dd id="scenarioNet"></dd></div>
+            <div><dt>Annual sales</dt><dd id="annualRevenue"></dd></div>
+          </dl>
+        </section>
       </div>
     </main>
-
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="business.js"></script>
     <script src="dashboard.js"></script>
+    <script src="transfer.js"></script>
+    <script src="guide.js"></script>
   </body>
 </html>

@@ -1,1064 +1,190 @@
-// Dashboard Analytics JavaScript
-class DashboardAnalytics {
-  constructor() {
-    // Prevent multiple instances
-    if (window.dashboardInstance) {
-      return window.dashboardInstance;
-    }
-
-    this.recipes = this.getRecipesData();
-    this.charts = {};
-    this.isInitialized = false; // Prevent multiple initializations
-    this.chartsCreated = false; // Prevent chart recreation
-    this.isInitializingCharts = false; // Prevent concurrent initialization
-
-    // Mark this as the active instance
-    window.dashboardInstance = this;
-
-    this.init();
-  }
-
-  init() {
-    // Prevent multiple initializations
-    if (this.isInitialized) return;
-
-    this.updateCurrentTime();
-    this.loadOverviewStats();
-    this.initializeCharts();
-    this.loadRecipePerformance();
-    this.loadMarketingRecommendations();
-    this.loadCompetitiveAnalysis();
-    this.loadCostOptimization();
-    this.populatePricingSimulator();
-    this.generateSmartAlerts();
-    this.calculateForecasts();
-    this.bindEvents();
-
-    // Update time every minute
-    setInterval(() => this.updateCurrentTime(), 60000);
-
-    this.isInitialized = true;
-  }
-
-  bindEvents() {
-    // Pricing simulator events with debouncing
-    let marginTimeout;
-    const targetMarginEl = document.getElementById("targetMargin");
-    if (targetMarginEl) {
-      targetMarginEl.addEventListener("input", e => {
-        document.getElementById("targetMarginValue").textContent =
-          e.target.value + "%";
-        clearTimeout(marginTimeout);
-        marginTimeout = setTimeout(() => {
-          this.updatePricingSimulator();
-        }, 300);
-      });
-    }
-
-    const simulatorRecipeEl = document.getElementById("simulatorRecipe");
-    if (simulatorRecipeEl) {
-      simulatorRecipeEl.addEventListener("change", () => {
-        this.updatePricingSimulator();
-      });
-    }
-
-    let compTimeout;
-    const competitorPriceEl = document.getElementById("competitorPrice");
-    if (competitorPriceEl) {
-      competitorPriceEl.addEventListener("input", () => {
-        clearTimeout(compTimeout);
-        compTimeout = setTimeout(() => {
-          this.updateCompetitiveAnalysis();
-        }, 500);
-      });
-    }
-
-    const marketSegmentEl = document.getElementById("marketSegment");
-    if (marketSegmentEl) {
-      marketSegmentEl.addEventListener("change", () => {
-        this.updateCompetitiveAnalysis();
-      });
-    }
-  }
-
-  updateCurrentTime() {
-    const now = new Date();
-    const timeString = now.toLocaleTimeString("en-US", {
-      hour12: true,
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    const dateString = now.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-    document.getElementById(
-      "currentTime"
-    ).textContent = `${dateString} ${timeString}`;
-  }
-
-  getRecipesData() {
-    return JSON.parse(localStorage.getItem("foodCostingRecipes") || "{}");
-  }
-
-  loadOverviewStats() {
-    const recipes = Object.values(this.recipes);
-    const totalRecipes = recipes.length;
-
-    // Calculate average profit margin
-    const avgProfitMargin =
-      recipes.length > 0
-        ? recipes.reduce((sum, recipe) => {
-            const costPerServing =
-              parseFloat(recipe.totalCost) / recipe.servings;
-            const profit = recipe.sellingPrice - costPerServing;
-            const margin =
-              recipe.sellingPrice > 0
-                ? (profit / recipe.sellingPrice) * 100
-                : 0;
-            return sum + margin;
-          }, 0) / recipes.length
-        : 0;
-
-    // Calculate average food cost percentage
-    const avgFoodCost =
-      recipes.length > 0
-        ? recipes.reduce((sum, recipe) => {
-            const costPerServing =
-              parseFloat(recipe.totalCost) / recipe.servings;
-            const foodCostPct =
-              recipe.sellingPrice > 0
-                ? (costPerServing / recipe.sellingPrice) * 100
-                : 0;
-            return sum + foodCostPct;
-          }, 0) / recipes.length
-        : 0;
-
-    // Calculate revenue projection
-    const dailySales = 50; // Default assumption
-    const avgSellingPrice =
-      recipes.length > 0
-        ? recipes.reduce((sum, recipe) => sum + recipe.sellingPrice, 0) /
-          recipes.length
-        : 0;
-    const monthlyRevenue = dailySales * avgSellingPrice * 30;
-
-    // Update display
-    document.getElementById("totalRecipes").textContent = totalRecipes;
-    document.getElementById("avgProfitMargin").textContent = avgProfitMargin.toFixed(1) + "%";
-    document.getElementById("avgFoodCost").textContent = avgFoodCost.toFixed(1) + "%";
-    document.getElementById("revenueProjection").textContent =
-      monthlyRevenue.toLocaleString("en-PH", { style: "currency", currency: "PHP" });
-  }
-
-  initializeCharts() {
-    // Prevent multiple chart initialization with stronger guards
-    if (this.chartsCreated || this.isInitializingCharts) return;
-
-    this.isInitializingCharts = true;
-
-    try {
-      // Destroy existing charts completely to prevent memory leaks and loops
-      Object.keys(this.charts).forEach(key => {
-        if (
-          this.charts[key] &&
-          typeof this.charts[key].destroy === "function"
-        ) {
-          this.charts[key].destroy();
-        }
-      });
-
-      // Clear charts object completely
-      this.charts = {};
-
-      // Initialize new charts with error handling
-      setTimeout(() => {
-        try {
-          this.initProfitabilityChart();
-          // this.initCategoryChart(); // Commented out due to infinite loop issue
-          this.initForecastChart();
-
-          // Mark charts as created only after successful initialization
-          this.chartsCreated = true;
-        } catch (error) {
-          console.error("Error initializing charts:", error);
-        } finally {
-          this.isInitializingCharts = false;
-        }
-      }, 100);
-    } catch (error) {
-      console.error("Error in chart initialization:", error);
-      this.isInitializingCharts = false;
-    }
-  }
-
-  initProfitabilityChart() {
-    const ctx = document.getElementById("profitabilityChart").getContext("2d");
-
-    // Generate sample data for the last 30 days
-    const labels = [];
-    const profitData = [];
-    const costData = [];
-
-    for (let i = 29; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
-      labels.push(
-        date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-      );
-
-      // Simulate profit margin trend
-      const baseProfit = 45;
-      const variation = Math.sin(i * 0.1) * 10 + Math.random() * 5;
-      profitData.push(Math.max(20, baseProfit + variation));
-
-      // Simulate food cost trend
-      const baseCost = 35;
-      const costVariation = Math.cos(i * 0.1) * 5 + Math.random() * 3;
-      costData.push(Math.max(25, baseCost + costVariation));
-    }
-
-    this.charts.profitability = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: "Profit Margin %",
-            data: profitData,
-            borderColor: "#28a745",
-            backgroundColor: "rgba(40, 167, 69, 0.1)",
-            tension: 0.4,
-            fill: true,
-          },
-          {
-            label: "Food Cost %",
-            data: costData,
-            borderColor: "#dc3545",
-            backgroundColor: "rgba(220, 53, 69, 0.1)",
-            tension: 0.4,
-            fill: true,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            position: "top",
-          },
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-            max: 80,
-            ticks: {
-              callback: function (value) {
-                return value + "%";
-              },
-            },
-          },
-        },
-      },
-    });
-  }
-
-  // COMMENTED OUT DUE TO INFINITE LOOP ISSUE
-  // initCategoryChart() {
-  //   const ctx = document.getElementById("categoryChart");
-  //   if (!ctx || this.charts.category) return; // Prevent error if element doesn't exist or chart already exists
-
-  //   const recipes = Object.values(this.recipes);
-
-  //   // Categorize recipes by type - updated for coffee shop
-  //   const categories = {
-  //     "Hot Coffee": 0,
-  //     "Iced Coffee": 0,
-  //     "Hot Non-Coffee": 0,
-  //     "Iced Non-Coffee": 0,
-  //     "Specialty Drinks": 0,
-  //   };
-
-  //   // Categorize based on actual recipe data
-  //   if (recipes.length > 0) {
-  //     recipes.forEach(recipe => {
-  //       const name = recipe.name.toLowerCase();
-  //       if (
-  //         name.includes("hot") &&
-  //         (name.includes("coffee") ||
-  //           name.includes("americano") ||
-  //           name.includes("latte") ||
-  //           name.includes("mocha"))
-  //       ) {
-  //         categories["Hot Coffee"]++;
-  //       } else if (
-  //         name.includes("iced") &&
-  //         (name.includes("coffee") ||
-  //           name.includes("americano") ||
-  //           name.includes("latte") ||
-  //           name.includes("mocha"))
-  //       ) {
-  //         categories["Iced Coffee"]++;
-  //       } else if (
-  //         name.includes("hot") &&
-  //         (name.includes("chocolate") ||
-  //           name.includes("cocoa") ||
-  //           name.includes("matcha"))
-  //       ) {
-  //         categories["Hot Non-Coffee"]++;
-  //       } else if (
-  //         name.includes("iced") &&
-  //         (name.includes("chocolate") ||
-  //           name.includes("cocoa") ||
-  //           name.includes("matcha"))
-  //       ) {
-  //         categories["Iced Non-Coffee"]++;
-  //       } else if (
-  //         name.includes("coffee") ||
-  //         name.includes("americano") ||
-  //         name.includes("latte") ||
-  //         name.includes("mocha")
-  //       ) {
-  //         // Default coffee drinks (assume iced if not specified)
-  //         categories["Iced Coffee"]++;
-  //       } else if (
-  //         name.includes("chocolate") ||
-  //         name.includes("cocoa") ||
-  //         name.includes("matcha") ||
-  //         name.includes("strawberry")
-  //       ) {
-  //         // Non-coffee specialty drinks
-  //         categories["Iced Non-Coffee"]++;
-  //       } else {
-  //         categories["Specialty Drinks"]++;
-  //       }
-  //     });
-  //   } else {
-  //     // Default distribution for demo
-  //     categories["Hot Coffee"] = 5;
-  //     categories["Iced Coffee"] = 8;
-  //     categories["Hot Non-Coffee"] = 4;
-  //     categories["Iced Non-Coffee"] = 6;
-  //     categories["Specialty Drinks"] = 2;
-  //   }
-
-  //   const data = Object.values(categories);
-  //   const labels = Object.keys(categories);
-  //   const colors = ["#8B4513", "#4169E1", "#FF6347", "#32CD32", "#FF69B4"];
-
-  //   // Use a one-time initialization flag for this specific chart
-  //   if (ctx.hasAttribute("data-chart-initialized")) return;
-  //   ctx.setAttribute("data-chart-initialized", "true");
-
-  //   try {
-  //     // Create chart with minimal configuration to prevent loops
-  //     this.charts.category = new Chart(ctx, {
-  //       type: "doughnut",
-  //       data: {
-  //         labels: labels,
-  //         datasets: [
-  //           {
-  //             data: data,
-  //             backgroundColor: colors,
-  //             borderWidth: 2,
-  //             borderColor: "#fff",
-  //           },
-  //         ],
-  //       },
-  //       options: {
-  //         responsive: true,
-  //         maintainAspectRatio: false,
-  //         interaction: {
-  //           intersect: false,
-  //         },
-  //         plugins: {
-  //           legend: {
-  //             display: false,
-  //           },
-  //           tooltip: {
-  //             enabled: true,
-  //           },
-  //         },
-  //         animation: false, // Completely disable animations
-  //         animations: false, // Also disable this property
-  //         transitions: {
-  //           active: {
-  //             animation: {
-  //               duration: 0,
-  //             },
-  //           },
-  //         },
-  //       },
-  //     });
-
-  //     // Create legend synchronously, not with setTimeout
-  //     this.createCategoryLegend(labels, data, colors);
-  //   } catch (error) {
-  //     console.error("Error creating category chart:", error);
-  //     // Remove the initialization flag if chart creation failed
-  //     ctx.removeAttribute("data-chart-initialized");
-  //   }
-  // }
-
-  // COMMENTED OUT DUE TO PIE CHART INFINITE LOOP ISSUE
-  // createCategoryLegend(labels, data, colors) {
-  //   const legendContainer = document.getElementById("categoryLegend");
-  //   if (!legendContainer) return; // Prevent error if element doesn't exist
-
-  //   // Stronger prevention of multiple legend creation
-  //   if (
-  //     legendContainer.hasAttribute("data-legend-created") ||
-  //     legendContainer.children.length > 0
-  //   )
-  //     return;
-
-  //   try {
-  //     // Clear existing legend completely
-  //     legendContainer.innerHTML = "";
-
-  //     labels.forEach((label, index) => {
-  //       // Only add items that have data
-  //       if (data[index] > 0) {
-  //         const legendItem = document.createElement("div");
-  //         legendItem.className = "legend-item";
-  //         legendItem.innerHTML = `
-  //           <div class="legend-color" style="background-color: ${colors[index]}"></div>
-  //           <div class="legend-text">${label}</div>
-  //           <div class="legend-value">${data[index]}</div>
-  //         `;
-  //         legendContainer.appendChild(legendItem);
-  //       }
-  //     });
-
-  //     // Mark legend as created with timestamp to track creation
-  //     legendContainer.setAttribute(
-  //       "data-legend-created",
-  //       Date.now().toString()
-  //     );
-  //   } catch (error) {
-  //     console.error("Error creating legend:", error);
-  //   }
-  // }
-
-  initForecastChart() {
-    const ctx = document.getElementById("forecastChart").getContext("2d");
-
-    // Generate forecast data for next 12 months
-    const labels = [];
-    const forecastData = [];
-
-    for (let i = 0; i < 12; i++) {
-      const date = new Date();
-      date.setMonth(date.getMonth() + i);
-      labels.push(date.toLocaleDateString("en-US", { month: "short" }));
-
-      // Simulate revenue forecast with growth trend
-      const baseRevenue = 50000;
-      const growth = 1 + i * 0.05; // 5% monthly growth
-      const seasonality = 1 + Math.sin(((i + 3) * Math.PI) / 6) * 0.2; // Seasonal variation
-      forecastData.push(baseRevenue * growth * seasonality);
-    }
-
-    this.charts.forecast = new Chart(ctx, {
-      type: "bar",
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: "Projected Revenue (₱)",
-            data: forecastData,
-            backgroundColor: "rgba(0, 123, 255, 0.8)",
-            borderColor: "#007bff",
-            borderWidth: 1,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            display: false,
-          },
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-            ticks: {
-              callback: function (value) {
-                return "₱" + (value / 1000).toFixed(0) + "K";
-              },
-            },
-          },
-        },
-      },
-    });
-  }
-
-  loadRecipePerformance() {
-    const recipes = Object.values(this.recipes);
-
-    // Sort by profitability
-    const topRecipes = recipes
-      .map(recipe => {
-        const costPerServing = parseFloat(recipe.totalCost) / recipe.servings;
-        const profit = recipe.sellingPrice - costPerServing;
-        const profitMargin =
-          recipe.sellingPrice > 0 ? (profit / recipe.sellingPrice) * 100 : 0;
-        const foodCostPct =
-          recipe.sellingPrice > 0
-            ? (costPerServing / recipe.sellingPrice) * 100
-            : 0;
-
-        return {
-          ...recipe,
-          profitMargin,
-          foodCostPct,
-          potential: this.calculatePotential(profitMargin, foodCostPct),
-        };
-      })
-      .sort((a, b) => b.profitMargin - a.profitMargin)
-      .slice(0, 5);
-
-    const attentionRecipes = recipes
-      .map(recipe => {
-        const costPerServing = parseFloat(recipe.totalCost) / recipe.servings;
-        const profit = recipe.sellingPrice - costPerServing;
-        const profitMargin =
-          recipe.sellingPrice > 0 ? (profit / recipe.sellingPrice) * 100 : 0;
-        const foodCostPct =
-          recipe.sellingPrice > 0
-            ? (costPerServing / recipe.sellingPrice) * 100
-            : 0;
-
-        let issue = "";
-        let impact = "";
-        let action = "";
-
-        if (profitMargin < 20) {
-          issue = "Low Profit";
-          impact = "High";
-          action = "Increase Price";
-        } else if (foodCostPct > 40) {
-          issue = "High Food Cost";
-          impact = "Medium";
-          action = "Optimize Ingredients";
-        } else if (profitMargin < 30) {
-          issue = "Below Target";
-          impact = "Low";
-          action = "Review Pricing";
-        }
-
-        return {
-          ...recipe,
-          profitMargin,
-          foodCostPct,
-          issue,
-          impact,
-          action,
-        };
-      })
-      .filter(recipe => recipe.issue)
-      .slice(0, 5);
-
-    this.populateRecipeTable("topRecipesTable", topRecipes, "top");
-    this.populateRecipeTable(
-      "attentionRecipesTable",
-      attentionRecipes,
-      "attention"
-    );
-  }
-
-  calculatePotential(profitMargin, foodCostPct) {
-    if (profitMargin >= 50 && foodCostPct <= 30) return "Excellent";
-    if (profitMargin >= 35 && foodCostPct <= 35) return "Good";
-    if (profitMargin >= 25 && foodCostPct <= 40) return "Average";
-    return "Poor";
-  }
-
-  populateRecipeTable(tableId, recipes, type) {
-    const tbody = document.getElementById(tableId);
-    tbody.innerHTML = "";
-
-    if (recipes.length === 0) {
-      tbody.innerHTML =
-        '<tr><td colspan="4" class="text-center text-muted">No data available</td></tr>';
-      return;
-    }
-
-    recipes.forEach(recipe => {
-      const row = document.createElement("tr");
-
-      if (type === "top") {
-        row.innerHTML = `
-                    <td></td>
-                    <td><span class="badge ${this.getProfitBadgeClass(
-                      recipe.profitMargin
-                    )}">${recipe.profitMargin.toFixed(1)}%</span></td>
-                    <td><span class="badge ${this.getCostBadgeClass(
-                      recipe.foodCostPct
-                    )}">${recipe.foodCostPct.toFixed(1)}%</span></td>
-                    <td><span class="performance-${recipe.potential.toLowerCase()}">${
-          recipe.potential
-        }</span></td>
-                `;
-      } else {
-        row.innerHTML = `
-                    <td></td>
-                    <td><span class="badge bg-warning">${
-                      recipe.issue
-                    }</span></td>
-                    <td><span class="badge ${
-                      recipe.impact === "High"
-                        ? "bg-danger"
-                        : recipe.impact === "Medium"
-                        ? "bg-warning"
-                        : "bg-info"
-                    }">${recipe.impact}</span></td>
-                    <td><button class="btn btn-sm btn-primary">${recipe.action}</button></td>
-                `;
-      }
-
-      row.cells[0].textContent = recipe.name;
-      const action = row.querySelector("button");
-      if (action) action.onclick = () => this.fixRecipe(recipe.name);
-      tbody.appendChild(row);
-    });
-  }
-
-  getProfitBadgeClass(margin) {
-    if (margin >= 50) return "badge-profit-high";
-    if (margin >= 30) return "badge-profit-medium";
-    return "badge-profit-low";
-  }
-
-  getCostBadgeClass(cost) {
-    if (cost <= 30) return "badge-cost-low";
-    if (cost <= 40) return "badge-cost-medium";
-    return "badge-cost-high";
-  }
-
-  loadMarketingRecommendations() {
-    const container = document.getElementById("marketingRecommendations");
-    const recipes = Object.values(this.recipes);
-
-    const recommendations = [
-      {
-        title: "Bundle High-Profit Items",
-        description:
-          "Create combo meals featuring your highest-margin recipes to increase average transaction value.",
-        priority: "high",
-        impact: "25% revenue increase",
-        action: "Create bundles",
-      },
-      {
-        title: "Promote Premium Items",
-        description:
-          "Focus marketing efforts on items with 40%+ profit margins during peak hours.",
-        priority: "high",
-        impact: "15% margin improvement",
-        action: "Adjust menu placement",
-      },
-      {
-        title: "Seasonal Menu Optimization",
-        description:
-          "Introduce seasonal variations of top-performing recipes to maintain interest.",
-        priority: "medium",
-        impact: "10% sales boost",
-        action: "Plan seasonal menu",
-      },
-      {
-        title: "Value Perception Strategy",
-        description:
-          "Highlight ingredient quality and preparation methods for premium-priced items.",
-        priority: "medium",
-        impact: "5% price tolerance",
-        action: "Update descriptions",
-      },
-      {
-        title: "Cross-Selling Opportunities",
-        description:
-          "Train staff to suggest complementary items that improve overall profitability.",
-        priority: "low",
-        impact: "8% transaction value",
-        action: "Staff training",
-      },
-    ];
-
-    container.innerHTML = recommendations
-      .map(
-        rec => `
-            <div class="recommendation-card priority-${rec.priority}">
-                <h6><i class="fas fa-lightbulb"></i> ${rec.title}</h6>
-                <p class="mb-2">${rec.description}</p>
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="badge">${rec.impact}</span>
-                    <button class="btn btn-light btn-sm" onclick="dashboard.implementRecommendation('${rec.title}')">
-                        ${rec.action}
-                    </button>
-                </div>
-            </div>
-        `
-      )
-      .join("");
-  }
-
-  loadCompetitiveAnalysis() {
-    this.updateCompetitiveAnalysis();
-  }
-
-  updateCompetitiveAnalysis() {
-    const container = document.getElementById("competitiveInsights");
-    const competitorPrice = parseFloat(
-      document.getElementById("competitorPrice").value || 0
-    );
-    const marketSegment = document.getElementById("marketSegment").value;
-
-    if (competitorPrice === 0) {
-      container.innerHTML =
-        '<p class="text-muted">Enter competitor price to see analysis</p>';
-      return;
-    }
-
-    const recipes = Object.values(this.recipes);
-    const avgPrice =
-      recipes.length > 0
-        ? recipes.reduce((sum, recipe) => sum + recipe.sellingPrice, 0) /
-          recipes.length
-        : 0;
-
-    const priceComparison = avgPrice - competitorPrice;
-    const percentageDiff =
-      competitorPrice > 0 ? (priceComparison / competitorPrice) * 100 : 0;
-
-    let recommendation = "";
-    let strategy = "";
-
-    if (percentageDiff > 20) {
-      recommendation =
-        "Your prices are significantly higher. Consider value justification or price adjustment.";
-      strategy = "premium";
-    } else if (percentageDiff > 5) {
-      recommendation =
-        "Your prices are moderately higher. Emphasize quality and service.";
-      strategy = "premium";
-    } else if (percentageDiff < -20) {
-      recommendation =
-        "Your prices are much lower. There may be room for price increases.";
-      strategy = "value";
-    } else if (percentageDiff < -5) {
-      recommendation =
-        "Your prices are competitive. Good positioning for market penetration.";
-      strategy = "competitive";
-    } else {
-      recommendation = "Your prices are well-aligned with competitors.";
-      strategy = "aligned";
-    }
-
-    container.innerHTML = `
-            <div class="competitive-card">
-                <h6>Price Comparison</h6>
-                <p>Your Avg: ₱${avgPrice.toFixed(
-                  2
-                )} vs Competitor: ₱${competitorPrice.toFixed(2)}</p>
-                <p>Difference: ${
-                  percentageDiff > 0 ? "+" : ""
-                }${percentageDiff.toFixed(1)}%</p>
-            </div>
-            <div class="alert alert-info">
-                <strong>Recommendation:</strong><br>
-                ${recommendation}
-            </div>
-            <div class="mt-3">
-                <h6>Market Positioning Strategy:</h6>
-                <div class="position-${
-                  strategy === "premium"
-                    ? "premium"
-                    : strategy === "value"
-                    ? "budget"
-                    : "mid"
-                }">
-                    ${
-                      strategy.charAt(0).toUpperCase() + strategy.slice(1)
-                    } Positioning
-                </div>
-            </div>
-        `;
-  }
-
-  loadCostOptimization() {
-    const container = document.getElementById("optimizationSuggestions");
-    const recipes = Object.values(this.recipes);
-
-    const suggestions = [
-      {
-        title: "Bulk Purchasing",
-        description: "Negotiate better rates for high-volume ingredients",
-        savings: "10-15%",
-        difficulty: "Easy",
-      },
-      {
-        title: "Seasonal Sourcing",
-        description: "Adjust menu based on seasonal ingredient availability",
-        savings: "8-12%",
-        difficulty: "Medium",
-      },
-      {
-        title: "Portion Control",
-        description: "Standardize portions to reduce waste and control costs",
-        savings: "5-8%",
-        difficulty: "Easy",
-      },
-      {
-        title: "Supplier Diversification",
-        description: "Find alternative suppliers for key ingredients",
-        savings: "3-7%",
-        difficulty: "Medium",
-      },
-      {
-        title: "Ingredient Substitution",
-        description:
-          "Replace expensive ingredients with cost-effective alternatives",
-        savings: "15-25%",
-        difficulty: "Hard",
-      },
-    ];
-
-    container.innerHTML = suggestions
-      .map(
-        suggestion => `
-            <div class="optimization-card">
-                <h6>${suggestion.title}</h6>
-                <p class="mb-2">${suggestion.description}</p>
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="savings">Save ${suggestion.savings}</span>
-                    <span class="badge bg-light text-dark">${suggestion.difficulty}</span>
-                </div>
-            </div>
-        `
-      )
-      .join("");
-  }
-
-  populatePricingSimulator() {
-    const select = document.getElementById("simulatorRecipe");
-    const recipes = Object.values(this.recipes);
-
-    select.innerHTML = '<option value="">Choose recipe...</option>';
-    recipes.forEach(recipe => {
-      const option = document.createElement("option");
-      option.value = recipe.name;
-      option.textContent = recipe.name;
-      select.appendChild(option);
-    });
-  }
-
-  updatePricingSimulator() {
-    const recipeName = document.getElementById("simulatorRecipe").value;
-    const targetMargin = parseFloat(
-      document.getElementById("targetMargin").value
-    );
-
-    if (!recipeName) {
-      document.getElementById("recommendedPrice").textContent = "₱0.00";
-      document.getElementById("marketPositioning").innerHTML =
-        '<p class="text-muted">Select a recipe</p>';
-      return;
-    }
-
-    const recipe = this.recipes[recipeName];
-    if (!recipe) return;
-
-    const costPerServing = parseFloat(recipe.totalCost) / recipe.servings;
-    const recommendedPrice = costPerServing / (1 - targetMargin / 100);
-
-    document.getElementById(
-      "recommendedPrice"
-    ).textContent = `₱${recommendedPrice.toFixed(2)}`;
-
-    // Market positioning based on price
-    let positioning = "";
-    if (recommendedPrice < 100) {
-      positioning = '<div class="position-budget">Budget Market</div>';
-    } else if (recommendedPrice < 300) {
-      positioning = '<div class="position-mid">Mid-Range Market</div>';
-    } else if (recommendedPrice < 500) {
-      positioning = '<div class="position-premium">Premium Market</div>';
-    } else {
-      positioning = '<div class="position-luxury">Luxury Market</div>';
-    }
-
-    document.getElementById("marketPositioning").innerHTML = positioning;
-  }
-
-  calculateForecasts() {
-    const dailySales = parseInt(
-      document.getElementById("dailySales").value || 50
-    );
-    const seasonalFactor = parseFloat(
-      document.getElementById("seasonalFactor").value || 1
-    );
-    const recipes = Object.values(this.recipes);
-
-    const avgPrice =
-      recipes.length > 0
-        ? recipes.reduce((sum, recipe) => sum + recipe.sellingPrice, 0) /
-          recipes.length
-        : 150; // Default average price
-
-    const adjustedDailySales = dailySales * seasonalFactor;
-    const dailyRevenue = adjustedDailySales * avgPrice;
-    const weeklyRevenue = dailyRevenue * 7;
-    const monthlyRevenue = dailyRevenue * 30;
-    const annualRevenue = dailyRevenue * 365;
-
-    document.getElementById(
-      "dailyRevenue"
-    ).textContent = `₱${dailyRevenue.toLocaleString()}`;
-    document.getElementById(
-      "weeklyRevenue"
-    ).textContent = `₱${weeklyRevenue.toLocaleString()}`;
-    document.getElementById(
-      "monthlyRevenue"
-    ).textContent = `₱${monthlyRevenue.toLocaleString()}`;
-    document.getElementById(
-      "annualRevenue"
-    ).textContent = `₱${annualRevenue.toLocaleString()}`;
-  }
-
-  generateSmartAlerts() {
-    const container = document.getElementById("smartAlerts");
-    const alerts = [
-      {
-        type: "success",
-        title: "Profit Goal Achieved",
-        message: "Your average profit margin is above the 40% target.",
-        icon: "fas fa-check-circle",
-      },
-      {
-        type: "warning",
-        title: "Ingredient Price Alert",
-        message:
-          "Chicken prices increased by 8% this week. Consider menu adjustments.",
-        icon: "fas fa-exclamation-triangle",
-      },
-      {
-        type: "info",
-        title: "Seasonal Opportunity",
-        message:
-          "Summer ingredients are becoming more affordable. Update seasonal menu.",
-        icon: "fas fa-info-circle",
-      },
-      {
-        type: "danger",
-        title: "Low Margin Recipe",
-        message:
-          "3 recipes have profit margins below 20%. Review pricing immediately.",
-        icon: "fas fa-times-circle",
-      },
-    ];
-
-    container.innerHTML = alerts
-      .map(
-        alert => `
-            <div class="alert-smart alert-${alert.type}">
-                <div class="d-flex align-items-center">
-                    <i class="${alert.icon} me-2"></i>
-                    <div>
-                        <strong>${alert.title}</strong><br>
-                        <small>${alert.message}</small>
-                    </div>
-                </div>
-            </div>
-        `
-      )
-      .join("");
-  }
-
-  // Action handlers
-  implementRecommendation(title) {
-    alert(
-      `Implementing: ${title}\n\nThis would open a detailed action plan in a real application.`
-    );
-  }
-
-  fixRecipe(recipeName) {
-    if (confirm(`Open recipe "${recipeName}" for optimization?`)) {
-      // In a real app, this would navigate to the recipe editor
-      window.location.href = `index.html?recipe=${encodeURIComponent(
-        recipeName
-      )}`;
-    }
-  }
-
+const byId = id => document.getElementById(id);
+const currency = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
+const pesos = centavos => currency.format(centavos / 100);
+const set = (id, value) => byId(id).textContent = value;
+const selector = byId("planSelect");
+const simulator = byId("simulatorRecipe");
+const dailySales = byId("dailySales");
+const season = byId("seasonalFactor");
+
+let plans = [];
+let recipes;
+let plan;
+let forecast;
+let salesPrice;
+let days;
+
+try {
+  plans = savedPlans();
+} catch {
+  set("planNotice", "Saved plans could not be read. Check browser storage and reload the page.");
+}
+try {
+  recipes = JSON.parse(localStorage.getItem("foodCostingRecipes") || "{}");
+  if (!recipes || typeof recipes !== "object" || Array.isArray(recipes)) throw new Error("Invalid recipes");
+} catch {
+  recipes = null;
 }
 
-// Global functions for buttons
-function generateReport() {
-  alert(
-    "Generating comprehensive business report...\n\nThis would create a detailed PDF report with all analytics and recommendations."
-  );
+const menu = Object.entries(recipes || {})
+  .filter(([, r]) => r && Number.isInteger(r.servings) && r.servings > 0 &&
+    r.totalCost != null && Number.isFinite(Number(r.totalCost)) && r.totalCost >= 0)
+  .map(([name, r]) => {
+    const cost = Number(r.totalCost) * 100 / r.servings;
+    const price = Number.isFinite(Number(r.sellingPrice)) ? Math.round(Number(r.sellingPrice) * 100) : 0;
+    const margin = price > 0 ? 100 - cost / price * 100 : null;
+    return { name, cost, price, margin };
+  });
+const priced = menu.filter(item => item.margin !== null);
+const avgPrice = priced.reduce((sum, item) => sum + item.price, 0) / priced.length;
+
+function listRow(tag, name, value, description, loss) {
+  const row = document.createElement(tag);
+  const title = document.createElement("b");
+  title.textContent = name;
+  const amount = document.createElement("strong");
+  amount.textContent = value;
+  const detail = document.createElement("span");
+  detail.textContent = description;
+  if (loss) row.className = detail.className = "loss";
+  row.append(title, amount, detail);
+  return row;
 }
 
-function exportDashboard() {
-  const data = {
-    timestamp: new Date().toISOString(),
-    recipes: JSON.parse(localStorage.getItem("foodCostingRecipes") || "{}"),
-    analytics: {
-      // Add analytics data here
-    },
-  };
+function showPlan() {
+  plan = plans[selector.selectedIndex];
+  forecast = plan && project(plan);
+  byId("emptyPlan").hidden = Boolean(plan);
+  byId("planReport").hidden = !plan;
+  byId("share").hidden = !plan;
+  set("shareStatus", "");
+  if (plan) {
+    const { net, totalExpenses, sales, sold, even, lines } = forecast;
+    set("planName", plan.name);
+    set("monthlyProfit", pesos(net));
+    byId("monthlyProfit").classList.toggle("loss", net < 0);
+    set("monthlySales", pesos(sales));
+    set("monthlyExpenses", pesos(totalExpenses));
+    set("monthlyServings", sold.toLocaleString("en-PH"));
+    set("breakEven", even === null ? (sold ? "Unreachable" : "—") : even.toLocaleString("en-PH"));
+    byId("editPlan").href = "business.html?plan=" + encodeURIComponent(plan.name);
+    const meter = byId("goalMeter");
+    meter.hidden = !plan.goal;
+    meter.value = plan.goal ? Math.max(0, Math.min(1, net / plan.goal)) : 0;
+    set("goalText", !plan.goal ? "No monthly profit goal set" :
+      net >= plan.goal ? `Projected to reach your ${pesos(plan.goal)} goal`
+      : `${pesos(plan.goal - net)} short of your ${pesos(plan.goal)} goal`);
 
-  const dataStr = JSON.stringify(data, null, 2);
-  const dataBlob = new Blob([dataStr], { type: "application/json" });
-
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(dataBlob);
-  link.download = `dashboard_export_${
-    new Date().toISOString().split("T")[0]
-  }.json`;
-  link.click();
-}
-
-function shareInsights() {
-  if (navigator.share) {
-    navigator.share({
-      title: "Food Costing Insights",
-      text: "Check out my restaurant profitability insights!",
-      url: window.location.href,
-    });
-  } else {
-    // Fallback for browsers that don't support Web Share API
-    const text = "Food Costing Dashboard Insights - " + window.location.href;
-    navigator.clipboard.writeText(text).then(() => {
-      alert("Dashboard link copied to clipboard!");
-    });
+    const list = byId("contributions");
+    list.replaceChildren();
+    const largest = lines.reduce((max, item) => Math.max(max, Math.abs(item.contribution)), 0);
+    for (const item of [...lines].sort((a, b) => b.contribution - a.contribution)) {
+      const loss = item.left < 0;
+      const detail = `${item.sold.toLocaleString("en-PH")} servings · ${pesos(Math.abs(item.left))} ${loss ? "loss " : ""}per serving`;
+      const row = listRow("li", item.name || "Unnamed product", pesos(item.contribution || 0), detail, loss);
+      const bar = document.createElement("i");
+      bar.style.width = largest ? Math.abs(item.contribution) / largest * 100 + "%" : "0";
+      row.append(bar);
+      list.append(row);
+    }
   }
+
+  const usePlan = forecast?.sold > 0;
+  byId("scenarioProfit").hidden = !usePlan;
+  salesPrice = usePlan ? forecast.sales / forecast.sold : avgPrice;
+  days = plan?.days ?? 30;
+  dailySales.value = plan ? forecast.sold / days : "";
+  season.value = "1";
+  byId("tools").hidden = !menu.length && !usePlan;
+  set("forecastNote", Number.isFinite(salesPrice)
+    ? `Based on ${usePlan ? "the selected plan’s sales mix" : "the average of priced recipes"} at ${pesos(salesPrice)} per serving and ${days} open days a month. The saved plan stays unchanged.`
+    : "Set a selling price on a recipe or add sales to a plan to forecast revenue.");
+  calculateForecasts();
 }
 
 function calculateForecasts() {
-  if (window.dashboard) {
-    window.dashboard.calculateForecasts();
+  const volume = dailySales.valueAsNumber * Number(season.value);
+  const daily = volume * salesPrice;
+  const monthly = daily * days;
+  if (forecast?.sold > 0) {
+    const net = volume * days * forecast.left - forecast.bills;
+    set("scenarioNet", dailySales.validity.valid && Number.isFinite(net) ? pesos(net) : "—");
+    byId("scenarioNet").classList.toggle("loss", net < 0);
+  }
+  const amounts = { dailyRevenue: daily, weeklyRevenue: monthly * 12 / 52, monthlyRevenue: monthly, annualRevenue: monthly * 12 };
+  for (const [id, amount] of Object.entries(amounts)) {
+    set(id, dailySales.validity.valid && Number.isFinite(amount) ? pesos(amount) : "—");
   }
 }
 
-// Initialize dashboard when page loads
-window.addEventListener("load", () => {
-  // Prevent multiple instances with stronger guards
-  if (window.dashboard || window.dashboardInstance) {
-    return;
+function showRecipes() {
+  set("totalRecipes", menu.length);
+  byId("recipeStats").hidden = !priced.length;
+  byId("pricing").hidden = !menu.length;
+  byId("newRecipe").hidden = Boolean(menu.length);
+  if (!recipes) {
+    set("recipeNote", "Recipes could not be read. Check browser storage and reload the page.");
+  } else if (!menu.length) {
+    set("recipeNote", "Save a recipe to check its margin and test selling prices.");
   }
-
-  // Only initialize if we're on the dashboard page and elements exist
-  const profitChart = document.getElementById("profitabilityChart");
-
-  if (profitChart) {
-    // Add a small delay to ensure DOM is fully ready
-    setTimeout(() => {
-      if (!window.dashboard && !window.dashboardInstance) {
-        window.dashboard = new DashboardAnalytics();
-      }
-    }, 250);
+  if (priced.length) {
+    const avg = priced.reduce((sum, item) => sum + item.margin, 0) / priced.length;
+    set("avgProfitMargin", avg.toFixed(1) + "%");
+    set("avgFoodCost", (100 - avg).toFixed(1) + "%");
   }
-});
+  for (const item of menu) simulator.add(new Option(item.name, item.name));
+  const ranked = [...menu].sort((a, b) => (b.margin ?? -Infinity) - (a.margin ?? -Infinity));
+  for (const { name, cost, price, margin } of ranked) {
+    const detail = `${pesos(cost)} cost per serving · ${margin === null ? "Set a price" : pesos(price) + " selling price"}`;
+    const row = listRow("a", name, margin === null ? "No price" : margin.toFixed(1) + "%", detail, margin < 0);
+    row.href = "index.html?recipe=" + encodeURIComponent(name);
+    byId("recipeList").append(row);
+  }
+  if (menu.length) updatePricing();
+}
+
+function updatePricing() {
+  const item = menu[simulator.selectedIndex];
+  const target = byId("targetMargin").valueAsNumber;
+  const suggested = roundTarget(item.cost * 100 / (100 - target));
+  set("targetMarginValue", target + "%");
+  set("currentPrice", item.price > 0 ? pesos(item.price) : "—");
+  set("recommendedPrice", pesos(suggested));
+  const input = byId("competitorPrice");
+  const difference = suggested - Math.round(input.valueAsNumber * 100);
+  set("competitiveInsights", !input.validity.valid ? "Enter a positive competitor price."
+    : !input.value ? "" : difference === 0 ? "Your target price matches the competitor."
+    : `Your target price is ${pesos(Math.abs(difference))} ${difference > 0 ? "higher" : "lower"} than the competitor.`);
+}
+
+byId("export").onclick = () => {
+  const data = { timestamp: new Date().toISOString(), recipes, plan, analytics: forecast };
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  link.download = "food-costing-dashboard.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+
+byId("share").onclick = async () => {
+  const text = [plan.name, "Monthly forecast", pesos(forecast.sales) + " sales",
+    pesos(forecast.totalExpenses) + " expenses", pesos(forecast.net) + " profit before tax"].join("\n");
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else {
+      await navigator.clipboard.writeText(text);
+      set("shareStatus", "Summary copied.");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") set("shareStatus", "Sharing is unavailable. Use Print report to save a copy.");
+  }
+};
+
+for (const item of plans) selector.add(new Option(item.name, item.name));
+const requested = new URLSearchParams(location.search).get("plan");
+if (plans.some(item => item.name === requested)) selector.value = requested;
+selector.onchange = showPlan;
+byId("pricing").oninput = updatePricing;
+dailySales.oninput = season.onchange = calculateForecasts;
+showRecipes();
+showPlan();

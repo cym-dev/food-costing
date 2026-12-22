@@ -1,64 +1,48 @@
 # Food Costing Calculator
 
-A comprehensive web-based food costing calculator built with Bootstrap and JavaScript that helps restaurants, caterers, and food businesses calculate ingredient costs, recipe profitability, and manage recipes with local storage persistence.
+Food Costing Pro helps food businesses cost a recipe, plan monthly sales and expenses across a menu, and compare projected profits. Open `index.html` in a modern browser or serve the folder as a static site.
 
-## Features
+## Start with one product
 
-### 🧮 Cost Calculations
+1. In **Recipes**, enter the name, servings, labor and ingredients. Enter the cost for one unit of the selected measurement.
+2. Set the selling price per serving. Choose **Save recipe**, then **Calculate monthly profit**.
+3. In **Business**, enter the expected servings per day and days open. The default is 26 days. You can also start directly in Business by entering a cost and price manually.
+4. Include packaging and selling fees if applicable. Enter monthly expenses once, then choose **Save plan** and give it a name.
 
-- **Dynamic Ingredient Management**: Add/remove ingredients with real-time cost calculations
-- **Cost Per Serving**: Automatically calculates cost per serving based on total servings
-- **Labor Cost Integration**: Include labor costs in total recipe cost
-- **Profit Margin Analysis**: Calculate profit margins and food cost percentages
-- **Real-time Updates**: All calculations update instantly as you modify ingredients
+## Plan a menu or compare branches
 
-### 💾 Data Persistence
+- **Add product** adds one item. With two or more saved recipes, **Add from recipes** lets you search and enter daily quantities for several at once.
+- **Shared expenses** apply to the entire plan. Enter only costs you have not already included in recipe labor, packaging or selling fees. Per-serving expenses apply to every serving. Daily bills follow open days. Weekly bills use 52/12 and annual bills use 1/12. “This month only” counts once in the saved scenario. Remove it when reusing the plan for another month.
+- **Saved plans** reopens a scenario. Change the inputs and select a baseline in **Compare plans**. Saving with a different name keeps the original. For example, compare a branch with delivery fees against pickup only.
+- The browser keeps an unfinished draft separately. Saved plans retain the original recipe cost and serving count even if a recipe is edited or deleted. **Update cost** picks up a changed recipe cost and keeps the plan’s selling price.
 
-- **Local Storage**: All recipes saved in browser's local storage
-- **Auto-save**: Current recipe state automatically saved as you type
-- **Recipe Management**: Save, load, and delete multiple recipes
-- **Data Export**: Export all recipes as JSON file
-- **Import Functionality**: Import previously exported recipe data
+## Understand the estimate
 
-### 🎨 User Interface
+Monthly profit before tax equals sales less recipe costs, packaging, fees and shared expenses. The amount left per serving covers shared bills first. Break-even divides those bills by the average amount left per serving, weighted by planned quantities. The daily profit target includes the monthly goal. Both assume a constant sales mix and round up to whole servings. Single-product plans also show the minimum price at the planned volume, rounded up to a centavo.
 
-- **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
-- **Bootstrap 5**: Modern, clean interface with smooth animations
-- **Dark Sidebar**: Professional sidebar with recipe management
-- **Color-coded Metrics**: Visual indicators for profitability (green/yellow/red)
-- **Print Support**: Print-friendly recipe layouts
+**Dashboard** ranks each product by its monthly contribution before shared bills. It flags losses even when the whole plan is profitable. Test changes to volume and season without changing a saved plan. The pricing simulator uses recipe costs only. All figures are estimates based on the inputs, with no live sales feed.
 
-### ⚡ Advanced Features
+## Tour and device transfer
 
-- **Ingredient Suggestions**: Autocomplete with common ingredients
-- **Multiple Units**: Support for various measurement units (kg, g, lb, oz, cups, tbsp, etc.)
-- **Keyboard Shortcuts**: Ctrl+S to save, Ctrl+N for new recipe
-- **Cost Summary Cards**: Visual display of key metrics
-- **Animation Effects**: Smooth transitions and hover effects
+Choose **Guide → Take the app tour** on any page to walk through Recipes, Business and Dashboard. Use Back and Next to move between steps, or close the guide to return to the app.
 
-## How to Use
+1. **Old device** — Save your recipe and business plan edits. Select **Guide → Export a backup → Download backup**. The JSON file includes every saved recipe and plan, including product costs and expense lines. Unfinished drafts stay in the original browser.
+2. **Transfer** — Find the file in Downloads or Files. Use AirDrop, a USB cable or a private drive to copy it to the new device. Keep it private because it contains business costs.
+3. **New device** — Open Food Costing Pro in the browser you intend to keep using. Select **Guide → Import a backup → Choose backup file**. Review the counts and choose **Import now**. Matching copies are skipped and different records with the same name get numbered copies. Existing drafts stay in place.
+4. **Verify** — Check **Saved recipes** and **Saved plans**, then compare totals in Dashboard before clearing any data on the original device. This is a one-time copy. Later edits do not sync.
 
-### Getting Started
+## Save and share
 
-1. Open `index.html` in your web browser
-2. Enter a recipe name in the "Recipe Information" section
-3. Set the number of servings and any labor costs
-4. Add ingredients using the "Add Ingredient" button
+Use **Print report** to print or save a PDF where supported. **Share summary** shares the plan name and totals. **Export report** downloads all saved recipes, the selected plan and its forecast as JSON. For a file you can import in Recipes, use **Manage recipes → Export recipes**. Guide can also import a recipe-only file or a dashboard report. A report only carries its selected plan. Use a device backup to move all plans.
 
-### Adding Ingredients
-
-1. Click "Add Ingredient" to create a new row
-2. Enter ingredient name (autocomplete suggestions available)
-3. Input quantity and select appropriate unit
-4. Enter unit cost (cost per unit of measurement)
-5. Total cost for that ingredient will be calculated automatically
+Run `node --test business.test.js transfer.test.js` to verify calculations and backup handling.
 
 ### Recipe Management
 
 - **Save Recipe**: Click "Save Recipe" to store in local storage
-- **Load Recipe**: Click "Load Recipe" to open saved recipes
+- **Load Recipe**: Open “Saved recipes” and choose a recipe
 - **New Recipe**: Start fresh with "New Recipe" button
-- **Auto-save**: Changes are automatically saved as you work
+- **Auto-save**: Your draft stays in this browser. Use “Save changes” to update a saved recipe, or change its name to save a copy.
 
 ### Cost Analysis
 
@@ -67,52 +51,20 @@ The calculator provides several key metrics:
 - **Total Cost**: Sum of all ingredient and labor costs
 - **Cost Per Serving**: Total cost divided by number of servings
 - **Profit Margin**: Percentage profit if selling price is entered
-- **Food Cost %**: Percentage of selling price that goes to food costs
+- **Cost share**: Percentage of the selling price spent on ingredients and labor
 
-### Profitability Guidelines
-
-- **Good Profit Margin**: 60%+ (Green)
-- **Acceptable Margin**: 30-60% (Yellow)
-- **Low Margin**: <30% (Red)
-
-- **Good Food Cost**: <30% (Green)
-- **Acceptable Food Cost**: 30-40% (Yellow)
-- **High Food Cost**: >40% (Red)
+The yellow part of the bar shows cost and the green part shows margin. If cost exceeds the selling price, the profit per serving appears in red and the margin is negative.
 
 ## Technical Details
 
-### Technologies Used
-
-- **HTML5**: Semantic markup and structure
-- **CSS3**: Custom styling with animations and responsive design
-- **Bootstrap 5**: UI framework for responsive components
-- **JavaScript ES6+**: Modern JavaScript with classes and modules
-- **Font Awesome**: Icons for enhanced UI
-- **Local Storage API**: Browser-based data persistence
-
-### File Structure
-
-```
-calculator/
-├── index.html          # Main application file
-├── styles.css          # Custom CSS styles
-├── script.js           # JavaScript functionality
-└── README.md           # Documentation
-```
-
-### Browser Compatibility
-
-- Chrome 60+
-- Firefox 60+
-- Safari 12+
-- Edge 79+
+The app uses HTML, CSS and JavaScript without a build step. `script.js` handles recipes, `business.js` contains the shared calculations, `planner.js` manages the plan editor, and `dashboard.js` produces reports.
 
 ### Data Storage
 
-All data is stored locally in your browser using the Local Storage API:
+Data stays in the current browser for this site. It does not sync between devices or accounts. Clearing site data deletes local recipes, drafts and plans.
 
-- **Key**: `foodCostingRecipes` - Stores all saved recipes
-- **Key**: `foodCostingCurrentState` - Stores current working recipe for auto-recovery
+- `foodCostingRecipes` and `foodCostingCurrentState` hold recipes and the working recipe.
+- `foodCostingBusinessPlans` and `foodCostingBusinessDraft` hold saved plans and the working plan.
 
 ## Customization
 
@@ -142,8 +94,8 @@ Modify `styles.css` to change colors, fonts, or layout:
 
 ```css
 :root {
-  --primary-color: #your-color;
-  --secondary-color: #your-color;
+  --green: #12634d;
+  --forest: #104736;
 }
 ```
 
@@ -151,7 +103,6 @@ Modify `styles.css` to change colors, fonts, or layout:
 
 - **Ctrl + S**: Save current recipe
 - **Ctrl + N**: Start new recipe
-- **Enter**: Move to next input field
 - **Tab**: Navigate between form fields
 
 ## Tips for Best Results
@@ -168,7 +119,7 @@ Modify `styles.css` to change colors, fonts, or layout:
 
 - Ensure JavaScript is enabled in your browser
 - Check if browser supports Local Storage
-- Try clearing browser cache and refreshing
+- Check whether the browser allows storage on this site
 
 ### Calculations Not Updating
 
@@ -176,15 +127,8 @@ Modify `styles.css` to change colors, fonts, or layout:
 - Check for JavaScript console errors
 - Ensure all required fields are filled
 
-### Mobile Display Issues
-
-- App is responsive but works best on tablets and desktops
-- Portrait mode recommended for mobile devices
-- Zoom out if table appears cramped
-
 ## Future Enhancements
 
-- PDF export functionality
 - Ingredient database with average costs
 - Recipe scaling (multiply/divide servings)
 - Cost history tracking
